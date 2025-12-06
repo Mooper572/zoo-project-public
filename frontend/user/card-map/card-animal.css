@@ -1,0 +1,269 @@
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  color: #333;
+}
+
+/* WRAPPER */
+.form-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ✅ FULL-PAGE SCROLL เหมือน card-events */
+.animal-form {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0; /* เต็มจอ */
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  overflow-y: auto; /* scroll ทั้งหน้า */
+  scroll-behavior: smooth;
+
+  /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.35) transparent;
+}
+
+/* Chrome/Edge/Safari scrollbars */
+.animal-form::-webkit-scrollbar {
+  width: 4px;
+}
+.animal-form::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 4px;
+}
+.animal-form::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* ✅ สีขาวทับ navbar */
+.animal-form::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 85px;
+  background: #fff;
+  z-index: 998;
+}
+
+
+/* ========== IMAGE SECTION ========== */
+.image-upload {
+  width: 100%;
+  height: 240px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #d9d9d9;
+}
+
+.image-upload img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #fff;
+}
+
+/* BACK BUTTON */
+.btn-close {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+  z-index: 10;
+}
+
+.btn-close:hover {
+  transform: scale(1.05);
+}
+
+.btn-close img.back-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+/* INFO SECTION */
+.info-section {
+  padding: 20px 22px 105px; 
+}
+
+/* NAME */
+.name-block {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 0px;
+}
+
+/* SPECIES ICON */
+#speciesSelectedIcon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+#animalName {
+  font-size: 18px;
+  font-weight: 600;
+  color: #222;
+}
+
+#animalTitle {
+  margin-left: 40px;
+  font-size: 14px;
+  color: #555;
+  margin-bottom: 4px;
+  margin-top: 1px;
+}
+
+/* Location */
+.location-wrapper {
+  border-top: 1px solid #ddd;
+  border-bottom: 1px solid #ddd;
+  margin: 14px 0;
+  padding: 12px 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none; /* ⭐ ปิดการคลิกทั้งแถบ */
+}
+
+/* Go to Map Button - กดได้เฉพาะปุ่ม */
+.location-button {
+  display: inline-flex; /* ⭐ เปลี่ยนเป็น inline-flex ให้พอดีกับเนื้อหา */
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 8px 12px; /* ⭐ เพิ่ม padding ให้กดง่ายขึ้น */
+  cursor: pointer;
+  transition: opacity 0.2s;
+  pointer-events: auto; /* ⭐ เปิดการคลิกเฉพาะปุ่ม */
+}
+
+.location-button:hover {
+  opacity: 0.7;
+}
+
+.location-button:active {
+  transform: scale(0.95);
+}
+
+.location-button img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  display: block;
+}
+
+.location-button span {
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #444;
+  text-align: center;
+  user-select: none; /* ⭐ ไม่ให้เลือกข้อความ */
+}
+
+/* DESCRIPTION */
+.description {
+  margin-top: 18px;
+}
+
+.description label {
+  display: block;
+  font-weight: 600;
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 6px;
+}
+
+#animalDesc {
+  font-size: 14px;
+  color: #555;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+/* ========== ACTION BUTTONS (แท่งแคปซูลติดล่าง) ========== */
+.nav-wrapper {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  display: flex;
+  justify-content: center;
+  z-index: 999;
+}
+
+.nav-container {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  background: #efefef;
+  padding: 8px 10px;
+  border-radius: 50px;
+}
+
+/* counter "1 of 5" */
+.nav-counter {
+  font-size: 15px;
+  font-weight: 500;
+  color: #333;
+}
+
+/* ปุ่ม Prev / Next */
+.btn-prev,
+.btn-next {
+  width: 60px;
+  height: 38px;
+  border-radius: 20px;
+  border: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+
+/* ขาว */
+.btn-white {
+  background: #ffffff;
+  color: #333;
+}
+
+/* เขียว */
+.btn-green {
+  background: #6b8e23;
+  color: #ffffff;
+}

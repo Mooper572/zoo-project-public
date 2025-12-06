@@ -1,0 +1,221 @@
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  color: #333;
+}
+
+/* FORM WRAPPER */
+.form-wrapper {
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  overflow: hidden;
+}
+
+/* CARD */
+.animal-form {
+  width: 410px;
+  max-width: 520px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;     /* ✅ จำกัดความสูง */
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* IMAGE UPLOAD */
+.image-upload {
+  width: 100%;
+  height: 240px;
+  background-color: #d9d9d9;
+  border-radius: 12px 12px 0 0;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;       /* ✅ รูปคงที่ด้านบน */
+}
+
+.image-upload img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #fff;
+}
+
+.btn-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  font-size: 20px;
+  cursor: pointer;
+  line-height: 32px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.btn-close:hover {
+  background: #f0f0f0;
+  transform: scale(1.1);
+}
+
+/* INFO SECTION (เลื่อนได้ทั้งหมด) */
+.info-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  padding-bottom: 120px; /* ✅ กันพื้นที่ปุ่ม */
+  overflow-y: auto;      /* ✅ เลื่อนข้อมูลได้ */
+}
+
+.name-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+#animalName {
+  font-size: 17px;
+  font-weight: 600;
+  color: #222;
+  margin-bottom: 0;
+  line-height: 0.9;
+}
+
+#animalTitle {
+  margin-left: 32px;
+  font-size: 13px;
+  color: #555;
+  margin-top: 0;
+  margin-bottom: 2px;
+  line-height: 0.9;
+}
+
+/* LOCATION */
+.location-wrapper {
+  border-top: 1px solid #ccc;
+  border-bottom: 1px solid #ccc;
+  margin: 12px 0;
+  padding: 10px 0;
+}
+
+.location-button {
+  text-align: center;
+  color: #444;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.location-button img {
+  width: 40px;
+  display: block;
+  margin: 5px auto;
+}
+
+#animalLocation {
+  margin-top: 4px;
+}
+
+/* DESCRIPTION */
+.description {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.description label {
+  flex-shrink: 0;
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+#animalDesc {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #444;
+  white-space: pre-line;
+}
+
+/* ACTION BUTTONS */
+.action-buttons {
+  position: relative;      
+  margin-top: auto;        
+  display: flex;
+  justify-content: center; 
+  gap: 20px;
+  padding: 20px 0;         
+}
+
+.btn-prev,
+.btn-next {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 100;
+  border: none;
+  background-color: #f4f4f4;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.2s ease;
+}
+
+.btn-prev:hover,
+.btn-next:hover {
+  background-color: #e0e0e0;
+}
+
+/* SPECIES ICON */
+#speciesSelectedIcon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.input-with-icon {
+  display: flex;
+  align-items: center;
+}
+
+/* ✅ CUSTOM SCROLLBAR */
+.info-section::-webkit-scrollbar {
+  width: 3px;
+}
+
+.info-section::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 6px;
+}
+
+.info-section::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}

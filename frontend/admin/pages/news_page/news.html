@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Khon Kaen Zoo - News</title>
+    <link rel="stylesheet" href="news.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="../../components/auth/auth.js"></script>
+    <script src="/frontend/admin/components/header/header.js" defer></script>
+  </head>
+  <body>
+    <!-- ✅ Header -->
+    <div id="header"></div>
+
+    <!-- ⭐ Feedback Modal Container -->
+    <div id="feedback-modal-container"></div>
+
+    <!-- Page Title and Add Button -->
+    <div class="page-title">
+      <h2 data-i18n="news.title">News</h2>
+      <button class="add-button" onclick="location.href='news-create.html'">
+        +
+      </button>
+    </div>
+
+    <!-- Main Content -->
+    <main>
+      <!-- Sidebar Filters -->
+      <aside>
+        <div class="custom-search-wrapper">
+          <div class="custom-search-box">
+            <img
+              src="../../../public/image/search-icon.png"
+              alt="Search"
+              class="custom-search-img"
+            />
+            <input
+              type="text"
+              class="custom-search-input"
+              id="searchInput"
+              data-i18n-placeholder="news.searchNews"
+              placeholder="Find news, more..."
+            />
+          </div>
+        </div>
+
+        <div class="filter-section all-option">
+          <label>
+            <input type="checkbox" id="filter-all" checked />
+            <span data-i18n="locations.all">All</span>
+          </label>
+        </div>
+
+        <hr />
+
+        <div class="filter-section">
+          <h4 data-i18n="news.category">Category</h4>
+          <label>
+            <input
+              type="checkbox"
+              class="filter-category"
+              value="Announcements"
+            />
+            <span data-i18n="news.announcements">Announcements</span>
+          </label>
+          <label>
+            <input type="checkbox" class="filter-category" value="Activities" />
+            <span data-i18n="news.activities">Activities</span>
+          </label>
+          <label>
+            <input type="checkbox" class="filter-category" value="Rewards" />
+            <span data-i18n="news.rewards">Rewards</span>
+          </label>
+          <label>
+            <input type="checkbox" class="filter-category" value="Animals" />
+            <span data-i18n="news.animalsCategory">Animals</span>
+          </label>
+        </div>
+      </aside>
+
+      <!-- News Container -->
+      <section id="news-container"></section>
+    </main>
+
+    <script>
+      // ✅ CONFIG
+      const API_BASE = "http://localhost:8000/api";
+
+      // Elements
+      const searchInput = document.getElementById("searchInput");
+      const filterAll = document.getElementById("filter-all");
+      const filterCategories = document.querySelectorAll(".filter-category");
+      const newsContainer = document.getElementById("news-container");
+
+      let allNews = [];
+      let currentRole = null;
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        checkLogin();
+
+        /* ===========================
+           1) โหลด Header
+        ============================*/
+        try {
+          const html = await fetch("../../components/header/header.html").then(
+            (r) => r.text()
+          );
+          document.getElementById("header").innerHTML = html;
+
+          await new Promise((resolve) => setTimeout(resolve, 100));
+
+          if (typeof window.initializeHeaderAfterLoad === "function") {
+            console.log("📌 Calling initializeHeaderAfterLoad from news.html");
+            await window.initializeHeaderAfterLoad();
+          } else {
+            console.warn("⚠️ Fallback to manual init");
+            if (window.initializeHeaderUser) initializeHeaderUser();
+            if (window.checkLogin) checkLogin();
+            if (window.renderHeaderByRole) renderHeaderByRole();
+            if (window.checkRoleAndNav) checkRoleAndNav();
+          }
+        } catch (err) {
+          console.warn("Header load failed:", err);
+        }
+
+        /* ===========================
+           ⭐ 2) รอให้ translator พร้อม
+        ============================*/
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+            console.log("✅ Translator ready in news page");
+
+            // อัปเดท DOM elements ครั้งแรก
+            window.translator.updateDOM();
+
+            // Subscribe เพื่อฟังการเปลี่ยนภาษา
+            window.translator.subscribe((lang) => {
+              console.log("🌐 Language changed in news page:", lang);
+              updateUITexts();
+            });
+          } catch (err) {
+            console.warn("⚠️ Translator not ready:", err);
+          }
+        }
+
+        /* ===========================
+           3) โหลด Feedback Modal HTML
+        ============================*/
+        const fbHtml = await fetch(
+          "/frontend/admin/components/feedback/fb-comment.html"
+        )
+          .then((r) => r.text())
+          .catch(() => "");
+
+        if (fbHtml) {
+          document.getElementById("feedback-modal-container").innerHTML =
+            fbHtml;
+        }
+
+        /* ===========================
+           4) โหลด Feedback Modal JS
+        ============================*/
+        const fbScript = document.createElement("script");
+        fbScript.src = "/frontend/admin/components/feedback/fb-comment.js";
+        fbScript.onload = () => {
+          console.log("🔥 Feedback Modal Ready — INIT NOW");
+          if (typeof initFeedbackModal === "function") {
+            initFeedbackModal();
+          }
+        };
+        document.body.appendChild(fbScript);
+
+        // Role Control
+        currentRole = sessionStorage.getItem("role");
+        const addBtn = document.querySelector(".add-button");
+        if (currentRole !== "NEWS_ADMIN" && currentRole !== "SUPER_ADMIN") {
+          if (addBtn) addBtn.style.display = "none";
+        }
+
+        // โหลดข่าว
+        loadNews();
+      });
+
+      // ⭐ ฟังก์ชันอัปเดทข้อความ UI
+      function updateUITexts() {
+        if (!window.translator) return;
+
+        // อัปเดท DOM elements
+        window.translator.updateDOM();
+
+        // อัปเดทข้อความ "No news"
+        const noNewsEl = document.querySelector(".no-news");
+        if (noNewsEl) {
+          noNewsEl.textContent =
+            window.translator.t("news.noNews") ||
+            "No news match your criteria.";
+        }
+
+        // อัปเดทปุ่ม "See Detail" ทั้งหมด
+        const seeDetailBtns = document.querySelectorAll(".see-detail-button");
+        seeDetailBtns.forEach((btn) => {
+          btn.textContent =
+            window.translator.t("news.seeDetail") || "See Detail";
+        });
+
+        // อัปเดท date badges
+        updateDateBadges();
+      }
+
+      // ⭐ อัปเดท Date badges
+      function updateDateBadges() {
+        const badges = document.querySelectorAll(".date-badge");
+        badges.forEach((badge) => {
+          const dateStr = badge.dataset.date;
+          if (dateStr) {
+            badge.textContent = formatDate(dateStr);
+          }
+        });
+      }
+
+      // Format Date
+      function formatDate(dateStr) {
+        const date = new Date(dateStr);
+        const now = new Date();
+
+        function toYMD(d) {
+          return (
+            d.getFullYear() +
+            "-" +
+            String(d.getMonth() + 1).padStart(2, "0") +
+            "-" +
+            String(d.getDate()).padStart(2, "0")
+          );
+        }
+
+        const dateYMD = toYMD(date);
+        const nowYMD = toYMD(now);
+
+        if (dateYMD === nowYMD) {
+          return window.translator?.t("news.today") || "Today";
+        }
+
+        const day = date.getDate();
+        const locale =
+          window.translator?.getCurrentLanguage() === "th" ? "th-TH" : "en-US";
+        const month = date.toLocaleString(locale, { month: "short" });
+        return `${day} ${month}`;
+      }
+
+      // Create Card
+      function createCard(news) {
+        const card = document.createElement("div");
+        card.className = "news-card";
+        card.dataset.name = news.news_name.toLowerCase();
+        card.dataset.category = news.news_category;
+
+        const imageWrapperOuter = document.createElement("div");
+        imageWrapperOuter.className = "image-wrapper-outer";
+
+        const imageWrapperInner = document.createElement("div");
+        imageWrapperInner.className = "image-wrapper-inner";
+
+        const img = document.createElement("img");
+        img.src = news.news_image
+          ? `http://localhost:8000/${news.news_image}`
+          : "../../../public/image/placeholder.jpg";
+        img.alt = news.news_name;
+
+        imageWrapperInner.appendChild(img);
+        imageWrapperOuter.appendChild(imageWrapperInner);
+
+        const badge = document.createElement("div");
+        badge.className = "date-badge";
+        badge.dataset.date = news.news_date; // เก็บ date ไว้สำหรับ update
+        badge.textContent = formatDate(news.news_date);
+        imageWrapperOuter.appendChild(badge);
+
+        card.appendChild(imageWrapperOuter);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+        body.innerHTML = `
+          <h3 class="card-name">${news.news_name}</h3>
+          <p class="card-description">${news.news_description}</p>
+        `;
+
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
+
+        const seeDetailText =
+          window.translator?.t("news.seeDetail") || "See Detail";
+        const seeDetailBtn = document.createElement("button");
+        seeDetailBtn.className = "see-detail-button";
+        seeDetailBtn.textContent = seeDetailText;
+        seeDetailBtn.onclick = (e) => {
+          e.stopPropagation();
+          window.location.href = `news-create.html?id=${news.news_id}`;
+        };
+        actions.appendChild(seeDetailBtn);
+
+        // ✅ ปุ่มลบเฉพาะ NEWS_ADMIN, SUPER_ADMIN
+        if (currentRole === "NEWS_ADMIN" || currentRole === "SUPER_ADMIN") {
+          const deleteBtn = document.createElement("button");
+          deleteBtn.className = "delete-button";
+          deleteBtn.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              <line x1="10" y1="11" x2="10" y2="17"/>
+              <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>`;
+          deleteBtn.onclick = (e) => {
+            e.stopPropagation();
+            confirmDelete(news.news_id, card);
+          };
+          actions.appendChild(deleteBtn);
+        }
+
+        body.appendChild(actions);
+        card.appendChild(body);
+
+        return card;
+      }
+
+      // Load News
+      async function loadNews() {
+        try {
+          const res = await fetch(`${API_BASE}/news`, {
+            headers: getAuthHeaders(),
+          });
+          if (!res.ok) throw new Error(`Fetch failed: ${res.status}`);
+          const data = await res.json();
+          allNews = data.sort((a, b) => b.news_id - a.news_id);
+          console.log("✅ Loaded news:", allNews);
+          filterAndRender();
+        } catch (err) {
+          const errorText =
+            window.translator?.t("notifications.loadError") ||
+            "Failed to load news.";
+          newsContainer.innerHTML = `<p class='error'>${errorText}</p>`;
+          console.error("Fetch error:", err);
+        }
+      }
+
+      // Filter & Render
+      function filterAndRender() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const selectedCategories = Array.from(filterCategories)
+          .filter((cb) => cb.checked)
+          .map((cb) => cb.value);
+        const showAll = filterAll.checked;
+
+        // ⭐ ถ้าไม่ได้เลือกอะไรเลย ให้เลือก All อัตโนมัติ
+        if (!showAll && selectedCategories.length === 0) {
+          filterAll.checked = true;
+          return filterAndRender();
+        }
+
+        newsContainer.innerHTML = "";
+
+        let visibleNews = showAll
+          ? allNews
+          : allNews.filter((n) => selectedCategories.includes(n.news_category));
+
+        visibleNews = visibleNews.filter((n) =>
+          n.news_name.toLowerCase().includes(searchTerm)
+        );
+
+        if (visibleNews.length === 0) {
+          const noNewsText =
+            window.translator?.t("news.noNews") ||
+            "No news match your criteria.";
+          newsContainer.innerHTML = `<p class='no-news'>${noNewsText}</p>`;
+        } else {
+          visibleNews.forEach((n) => newsContainer.appendChild(createCard(n)));
+        }
+      }
+
+      // Confirm Delete
+      async function confirmDelete(id, cardElement) {
+        // รอให้ translator พร้อม
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+          } catch (err) {
+            console.warn("⚠️ Translator not ready:", err);
+          }
+        }
+
+        const title =
+          window.translator?.t("locations.confirmDelete") || "Are you sure?";
+        const text =
+          window.translator?.t("news.deleteConfirm") ||
+          "This news will be permanently deleted.";
+        const confirmText =
+          window.translator?.t("locations.yesDelete") || "Yes, delete it!";
+        const cancelText = window.translator?.t("common.cancel") || "Cancel";
+
+        Swal.fire({
+          title: title,
+          text: text,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#e74c3c",
+          cancelButtonColor: "#aaa",
+          confirmButtonText: confirmText,
+          cancelButtonText: cancelText,
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        }).then((result) => {
+          if (!result.isConfirmed) return;
+          fetch(`${API_BASE}/news/${id}`, {
+            method: "DELETE",
+            headers: getAuthHeaders(),
+          })
+            .then((res) => {
+              if (!res.ok) throw new Error("Delete failed");
+              cardElement.remove();
+              allNews = allNews.filter((n) => n.news_id !== id);
+              filterAndRender();
+
+              const deletedTitle =
+                window.translator?.t("locations.deleted") || "Deleted!";
+              const deletedText =
+                window.translator?.t("news.deleteSuccess") ||
+                "News has been deleted";
+              const okText = window.translator?.t("common.confirm") || "OK";
+
+              Swal.fire({
+                icon: "success",
+                title: deletedTitle,
+                text: deletedText,
+                confirmButtonText: okText,
+                confirmButtonColor: "#5e732f",
+                customClass: {
+                  popup: "custom-logout-popup",
+                  title: "custom-logout-title",
+                  confirmButton: "custom-logout-confirm",
+                  cancelButton: "custom-logout-cancel",
+                  htmlContainer: "custom-logout-text",
+                },
+              });
+            })
+            .catch(() => {
+              const errorTitle =
+                window.translator?.t("common.error") || "Error";
+              const errorText =
+                window.translator?.t("news.deleteError") ||
+                "Failed to delete news.";
+              const okText = window.translator?.t("common.confirm") || "OK";
+
+              Swal.fire({
+                icon: "error",
+                title: errorTitle,
+                text: errorText,
+                confirmButtonText: okText,
+              });
+            });
+        });
+      }
+
+      // Event Listeners
+      searchInput.addEventListener("input", filterAndRender);
+
+      filterAll.addEventListener("change", () => {
+        if (filterAll.checked) {
+          filterCategories.forEach((cb) => (cb.checked = false));
+        }
+        filterAndRender();
+      });
+
+      filterCategories.forEach((cb) => {
+        cb.addEventListener("change", () => {
+          if (cb.checked) {
+            filterAll.checked = false;
+          }
+          filterAndRender();
+        });
+      });
+    </script>
+  </body>
+</html>

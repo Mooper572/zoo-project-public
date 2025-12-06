@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khon Kaen Zoo - Locations</title>
+
+    <!-- ✅ Fixed: CSS paths -->
+    <link
+      rel="stylesheet"
+      href="../../../admin/pages/location_page/locations.css"
+    />
+
+    <!-- ⭐ โหลด translator.js ก่อนทุกอย่าง -->
+    <script src="/frontend/admin/translator/translator.js"></script>
+
+    <!-- ✅ Fixed: JS paths -->
+    <script src="/frontend/admin/components/auth/auth.js"></script>
+    <script src="/frontend/admin/components/header/header.js" defer></script>
+    <script src="../../components/card/details.js" defer></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+  </head>
+  <body>
+    <div id="header"></div>
+
+    <!-- ⭐ ADD FB MODAL CONTAINER -->
+    <div id="feedback-modal-container"></div>
+
+    <div class="page-title">
+      <h2 data-i18n="locations.title">Locations</h2>
+      <button class="add-button" id="openModalBtn">+</button>
+    </div>
+
+    <main>
+      <aside>
+        <!-- ✅ Search box -->
+        <div class="custom-search-wrapper" id="searchWrap" hidden>
+          <div class="custom-search-box">
+            <!-- ✅ Fixed: Image path -->
+            <img
+              src="/image/search-icon.png"
+              alt="Search"
+              class="custom-search-img"
+            />
+            <input
+              type="text"
+              class="custom-search-input"
+              id="txtSearch"
+              data-i18n-placeholder="locations.searchPlaceholder"
+              placeholder="Find locations, more..."
+            />
+          </div>
+        </div>
+
+        <div class="filter-section all-option">
+          <label>
+            <input type="checkbox" id="chkAll" checked />
+            <span data-i18n="locations.all">All</span>
+          </label>
+        </div>
+        <hr />
+        <div class="filter-section">
+          <h4 data-i18n="locations.features">Features</h4>
+          <label>
+            <input type="checkbox" id="chkAvailable" />
+            <span data-i18n="locations.available">Available</span>
+          </label>
+          <label>
+            <input type="checkbox" id="chkUnavailable" />
+            <span data-i18n="locations.unavailable">Unavailable</span>
+          </label>
+        </div>
+        <hr />
+        <div class="filter-section">
+          <h4 data-i18n="locations.category">Category</h4>
+          <div id="categoryFilterList"></div>
+        </div>
+
+        <div class="stats">
+          <div class="stat-box">
+            <div class="stat-icon one">👤</div>
+            <div class="stat-text">
+              <small data-i18n="locations.usersToday">Number of users today</small>
+              <strong>> 0</strong>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon">👥</div>
+            <div class="stat-text">
+              <small data-i18n="locations.usersTotal">Total Number of users</small>
+              <strong>> 0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div id="mapAlert" class="map-alert"></div>
+      </aside>
+
+      <section class="map-area">
+        <div class="map-placeholder">
+          <div id="map"></div>
+          <div id="location-details" class="location-details-panel"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================== MAP SCRIPT ===================== -->
+    <script>
+      // ✅ Fixed: API Base URL ใช้จาก window.location.origin
+      const API_BASE_URL = window.location.origin + "/api";
+
+      let map, infoWindow;
+      let animalsCategoryId;
+      let categoryIcons = {};
+      let categoryNamesById = {};
+      let markers = [];
+      let allSpecies = [];
+      let allLocations = [];
+      let activePopup = null;
+      let speciesChoices;
+      let AdvancedMarkerElement, PinElement;
+      let overviewBounds = null;
+      let allEvents = [];
+      let userLocationMarker = null;
+
+      // ⭐ ฟังก์ชันแพนแบบ smooth (เหมือน map.html)
+      function smoothPanTo(target, duration = 500) {
+        const start = map.getCenter();
+        const startLat = start.lat();
+        const startLng = start.lng();
+
+        const targetLat = target.lat;
+        const targetLng = target.lng;
+
+        const startTime = performance.now();
+
+        function animate(time) {
+          const progress = Math.min((time - startTime) / duration, 1);
+
+          // ease-in-out curve
+          const eased =
+            progress < 0.5
+              ? 2 * progress * progress
+              : -1 + (4 - 2 * progress) * progress;
+
+          const currentLat = startLat + (targetLat - startLat) * eased;
+          const currentLng = startLng + (targetLng - startLng) * eased;
+
+          map.panTo({ lat: currentLat, lng: currentLng });
+
+          if (progress < 1) requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      async function loadEvents() {
+        try {
+          // ✅ Fixed: ใช้ API_BASE_URL
+          const res = await fetch(`${API_BASE_URL}/events`);
+          if (!res.ok) throw new Error("Failed to fetch events");
+          allEvents = await res.json();
+        } catch (e) {
+          console.error("loadEvents failed", e);
+          allEvents = [];
+        }
+      }
+
+      const PADDING_OVERVIEW = { top: 150, right: 100, bottom: 70, left: 100 };
+      const MAX_ZOOM_AFTER_FIT = 17;
+      const FOCUS_ZOOM_SINGLE = 17;
+
+      function fitOverviewWithClamp(bounds) {
+        map.fitBounds(bounds, PADDING_OVERVIEW);
+        google.maps.event.addListenerOnce(map, "idle", () => {
+          if (map.getZoom() > MAX_ZOOM_AFTER_FIT)
+            map.setZoom(MAX_ZOOM_AFTER_FIT);
+        });
+      }
+
+      function focusSingleMarker(pos) {
+        map.setCenter(pos);
+        map.setZoom(FOCUS_ZOOM_SINGLE);
+        setTimeout(() => map.panBy(0, -60), 0);
+      }
+
+      function getRoleRaw() {
+        try {
+          const s = sessionStorage.getItem("role");
+          if (s) return String(s);
+        } catch {}
+        try {
+          const l = localStorage.getItem("role");
+          if (l) return String(l);
+        } catch {}
+        return "";
+      }
+
+      function roleIsLocationManager() {
+        const r = (getRoleRaw() || "").toUpperCase();
+        return r === "LOCATION_ADMIN" || r === "SUPER_ADMIN";
+      }
+
+      function roleHeaderOnly() {
+        return { "x-role": getRoleRaw() };
+      }
+
+      function closeActivePopup() {
+        if (!activePopup) return;
+        try {
+          activePopup.setMap(null);
+        } catch {}
+        try {
+          if (activePopup.div && activePopup.div.parentNode) {
+            activePopup.div.parentNode.removeChild(activePopup.div);
+          }
+        } catch {}
+        activePopup = null;
+      }
+
+      function markerSvgWithBadge(categoryId) {
+        const text = String(categoryId ?? "");
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="58" viewBox="0 0 44 58">
+  <defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity=".25"/></filter></defs>
+  <path filter="url(#s)" d="M22 0c-9.94 0-18 7.73-18 17.27 0 12.7 16.2 31.16 17.28 32.39.39.45 1.05.45 1.44 0C23.8 48.43 40 29.97 40 17.27 40 7.73 31.94 0 22 0z" fill="#ffffff"/>
+  <circle cx="22" cy="17.5" r="10.5" fill="#8fb34b"/>
+  <circle cx="35.5" cy="8.5" r="7.5" fill="#e84d5b"/>
+  <text x="35.5" y="11" text-anchor="middle" font-family="Poppins, Arial" font-size="10" fill="#fff" font-weight="700">${text}</text>
+</svg>`;
+        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      }
+
+      function showAlert(msg) {
+        const el = document.getElementById("mapAlert");
+        el.textContent = msg;
+        el.style.display = msg ? "block" : "none";
+      }
+
+      function cleanupMarkers() {
+        markers.forEach((m) => m.setMap(null));
+        markers = [];
+      }
+
+      function buildPin(loc) {
+        const unavailable = String(loc.is_available) === "0";
+        const hasEvent = !!loc.has_event;
+
+        let url = null;
+        if (
+          animalsCategoryId &&
+          String(loc.category_id) === String(animalsCategoryId) &&
+          loc.species_id
+        ) {
+          const sp = allSpecies.find(
+            (s) => String(s.species_id) === String(loc.species_id)
+          );
+          // ✅ Fixed: ใช้ path ที่ server.js กำหนด
+          if (sp && sp.icon_path)
+            url =
+              window.location.origin + "/" + sp.icon_path.replace(/^\/+/, "");
+        } else {
+          const rawPath = categoryIcons[loc.category_id];
+          // ✅ Fixed: ใช้ path ที่ server.js กำหนด
+          if (rawPath)
+            url = window.location.origin + "/" + rawPath.replace(/^\/+/, "");
+        }
+
+        const wrap = document.createElement("div");
+        wrap.style.position = "relative";
+        wrap.style.width = "40px";
+        wrap.style.height = "64px";
+        wrap.style.overflow = "visible";
+
+        let baseFill, baseStroke, iconFilter;
+        if (hasEvent) {
+          baseFill = "#EF5959";
+          baseStroke = "#b00020";
+          iconFilter = "brightness(0) invert(1)";
+        } else if (unavailable) {
+          baseFill = "#4a4a4a";
+          baseStroke = "#2e2e2e";
+          iconFilter = "grayscale(1) invert(1) contrast(1.1)";
+        } else {
+          baseFill = "#ffffff";
+          baseStroke = "#ccc";
+          iconFilter = "";
+        }
+
+        const fid = `kkz_shadow_${
+          loc.locations_id || Math.random().toString(36).slice(2)
+        }`;
+
+        wrap.innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="56" viewBox="0 0 46 62" style="overflow:visible">
+      <defs>
+        <filter id="${fid}" x="-30%" y="-40%" width="180%" height="220%">
+          <feDropShadow dx="0" dy="10" stdDeviation="6" flood-color="#000" flood-opacity="0.25"/>
+        </filter>
+      </defs>
+      <path d="M23 0C10 0 0 10.2 0 22.8c0 16.8 23 37.2 23 37.2s23-20.4 23-37.2C46 10.2 36 0 23 0z"
+        fill="${baseFill}" stroke="${baseStroke}" stroke-width="0.6" filter="url(#${fid})"/>
+    </svg>`;
+
+        if (url) {
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = "";
+          img.style.position = "absolute";
+          img.style.left = "50%";
+          img.style.top = "38%";
+          img.style.transform = "translate(-50%, -50%)";
+          img.style.width = "24px";
+          img.style.height = "24px";
+          img.style.objectFit = "contain";
+          if (iconFilter) img.style.filter = iconFilter;
+          wrap.appendChild(img);
+        }
+
+        return wrap;
+      }
+
+      function safeNumber(v) {
+        if (v === null || v === undefined) return NaN;
+        return parseFloat(String(v).trim().replace(",", "."));
+      }
+
+      function focusMarker(marker, { offsetY = -60 } = {}) {
+        const pos = marker.position;
+        map.panTo(pos);
+        if (offsetY) setTimeout(() => map.panBy(0, offsetY), 0);
+      }
+
+      function renderMarkers(locations) {
+        cleanupMarkers();
+        const bounds = new google.maps.LatLngBounds();
+        let lastPos = null;
+
+        locations.forEach((loc) => {
+          const lat = safeNumber(loc.coordinates_lat);
+          const lng = safeNumber(loc.coordinates_long);
+          if (!isFinite(lat) || !isFinite(lng)) return;
+
+          const pos = { lat, lng };
+          lastPos = pos;
+          bounds.extend(pos);
+
+          const marker = new google.maps.marker.AdvancedMarkerElement({
+            map,
+            position: pos,
+            title: loc.locations_title || loc.locations_name || "Location",
+            content: buildPin(loc),
+          });
+          marker.zk_category_id = String(loc.category_id);
+          markers.push(marker);
+
+          const manager = roleIsLocationManager();
+
+          const toggleHtml = manager
+            ? `
+  <div class="kkz-toggle">
+    <label class="kkz-switch" title="Toggle availability">
+      <input type="checkbox" ${
+        String(loc.is_available) === "1" ? "checked" : ""
+      }
+        onchange="confirmToggleAvailability('${loc.locations_id}', this)">
+      <span class="kkz-slider"></span>
+    </label>
+  </div>
+`
+            : "";
+
+          const actionsHtml = manager
+            ? `
+  <div class="actions">
+    <button class="edit-btn" onclick="handleEditClick(event, '${loc.locations_id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+          </svg>
+        </button>
+        <button class="delete-btn" onclick="handleDeleteClick(event, '${loc.locations_id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4 a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            <line x1="10" y1="11" x2="10" y2="17"/>
+            <line x1="14" y1="11" x2="14" y2="17"/>
+          </svg>
+        </button>
+  </div>
+`
+            : "";
+
+          // ✅ Fixed: Image path
+          const imgUrl = loc.locations_image
+            ? window.location.origin +
+              "/" +
+              loc.locations_image.replace(/^\/+/, "")
+            : "";
+
+          // ⭐ แปลข้อความ "Event Today"
+          const eventBadgeText = window.translator?.t('locations.eventToday') || 'Event Today';
+
+          const html = `
+ <div class="kkz-popup-wrap ${loc.has_event ? "popup-red" : ""}">
+  ${loc.has_event ? `<div class="event-badge">★ ${eventBadgeText}</div>` : ""}
+  ${toggleHtml}
+  <div class="kkz-popup" onclick="showLocationDetails('${loc.locations_id}')">
+    ${
+      imgUrl
+        ? `<img src="${imgUrl}" alt="">`
+        : `<div style="width:48px;height:48px;background:#ccc;border-radius:50%"></div>`
+    }
+    <div class="text">
+      <div class="title">${loc.locations_name || ""}</div>
+      <div class="sub">${loc.locations_title || ""}</div>
+    </div>
+  </div>
+  ${actionsHtml}
+</div>
+`;
+
+          marker.addListener("click", () => {
+            focusMarker(marker, { focusZoom: 15, offsetY: -20 });
+            showPopup(marker, html);
+          });
+        });
+
+        if (locations.length === 1 && lastPos) {
+          focusSingleMarker(lastPos);
+        } else if (!bounds.isEmpty()) {
+          fitOverviewWithClamp(bounds);
+        }
+      }
+
+      async function loadSpecies() {
+        try {
+          // ✅ Fixed: ใช้ API_BASE_URL
+          const res = await fetch(`${API_BASE_URL}/animals/species/all`);
+          allSpecies = await res.json();
+        } catch (e) {
+          allSpecies = [];
+          console.error("loadSpecies failed", e);
+        }
+      }
+
+      function syncAllCheckbox() {
+        const chkAll = document.getElementById("chkAll");
+        const anyCategory = document.querySelector(
+          'input[name="catFilter"]:checked'
+        );
+        const anyFeature =
+          document.getElementById("chkAvailable").checked ||
+          document.getElementById("chkUnavailable").checked;
+
+        if (!anyCategory && !anyFeature) {
+          chkAll.checked = true;
+        }
+      }
+
+      // ⭐ Helper function: แปลงชื่อ category จาก API เป็น translation key
+      function getCategoryTranslationKey(categoryName) {
+        const name = String(categoryName).toLowerCase().trim();
+        
+        // แมปชื่อ category กับ translation keys
+        const mapping = {
+          'bus stop': 'locations.busStop',
+          'busstop': 'locations.busStop',
+          'store': 'locations.store',
+          'toilet': 'locations.toilet',
+          'first aid': 'locations.firstAid',
+          'first aid room': 'locations.firstAid',
+          'firstaid': 'locations.firstAid',
+          'landmark': 'locations.landmark',
+          'animal': 'locations.animals',
+          'animals': 'locations.animals'
+        };
+        
+        // ค้นหาคีย์ที่ตรงกัน
+        for (const [key, value] of Object.entries(mapping)) {
+          if (name.includes(key)) {
+            return value;
+          }
+        }
+        
+        // ถ้าไม่เจอ ใช้ชื่อเดิม
+        return categoryName;
+      }
+
+      // ✅ เพิ่ม helper function รอ element
+      function waitForElement(selector, timeout = 5000) {
+        return new Promise((resolve, reject) => {
+          const element = document.querySelector(selector);
+          if (element) {
+            resolve(element);
+            return;
+          }
+
+          const observer = new MutationObserver((mutations, obs) => {
+            const element = document.querySelector(selector);
+            if (element) {
+              obs.disconnect();
+              resolve(element);
+            }
+          });
+
+          observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+          });
+
+          setTimeout(() => {
+            observer.disconnect();
+            reject(
+              new Error(`Element ${selector} not found within ${timeout}ms`)
+            );
+          }, timeout);
+        });
+      }
+
+      async function loadCategories() {
+        // ✅ รอให้ modal category select พร้อมก่อน
+        try {
+          await waitForElement("#modalCategory");
+          console.log("✅ modalCategory element found and ready");
+        } catch (err) {
+          console.warn("⚠️ modalCategory not found, continuing anyway:", err);
+        }
+
+        // ✅ Fixed: ใช้ API_BASE_URL
+        const res = await fetch(`${API_BASE_URL}/locations/categories/icons`);
+        const items = await res.json();
+
+        const sel = document.getElementById("modalCategory");
+        if (sel) {
+          // ⭐ แปลข้อความ "Select your category"
+          const selectCategoryText = window.translator?.t('locations.selectCategory') || 'Select your category';
+          sel.innerHTML = `<option value="" disabled selected>${selectCategoryText}</option>`;
+        }
+
+        const list = document.getElementById("categoryFilterList");
+        list.innerHTML = "";
+
+        items.forEach((i) => {
+          categoryNamesById[i.category_id] = i.category_name;
+          categoryIcons[i.category_id] = i.icon_path
+            ? i.icon_path.replace(/^\/+/, "")
+            : "";
+
+          if (sel) {
+            const opt = document.createElement("option");
+            opt.value = i.category_id;
+            opt.textContent = i.category_name;
+            sel.appendChild(opt);
+          }
+
+          if (String(i.category_name).toLowerCase().includes("animal")) {
+            animalsCategoryId = String(i.category_id);
+          }
+
+          const id = `cat_${i.category_id}`;
+          const row = document.createElement("label");
+          
+          // ⭐ แปลงชื่อ category เป็น translation key
+          const categoryKey = getCategoryTranslationKey(i.category_name);
+          const translatedName = window.translator?.t(categoryKey) || i.category_name;
+          
+          row.innerHTML = `<input type="checkbox" name="catFilter" value="${i.category_id}" id="${id}" /> <span data-i18n="${categoryKey}">${translatedName}</span>`;
+          list.appendChild(row);
+          row.querySelector("input").addEventListener("change", () => {
+            document.getElementById("chkAll").checked = false;
+            syncAllCheckbox();
+            applyFilters();
+          });
+        });
+
+        document.getElementById("chkAll").addEventListener("change", () => {
+          const chkAllEl = document.getElementById("chkAll");
+          if (chkAllEl.checked) {
+            document
+              .querySelectorAll('input[name="catFilter"]')
+              .forEach((cb) => (cb.checked = false));
+          }
+          applyFilters();
+        });
+      }
+
+      function applyCategoryFilter() {
+        applyFilters();
+      }
+
+      function applyFilters() {
+        closeActivePopup();
+
+        const q = (document.getElementById("txtSearch")?.value || "")
+          .trim()
+          .toLowerCase();
+
+        const wantAvail = document.getElementById("chkAvailable")?.checked;
+        const wantUnavail = document.getElementById("chkUnavailable")?.checked;
+
+        const chkAllEl = document.getElementById("chkAll");
+        const allChecked = !!chkAllEl?.checked;
+
+        const chosen = Array.from(
+          document.querySelectorAll('input[name="catFilter"]:checked')
+        ).map((el) => String(el.value));
+
+        if (!allChecked && chosen.length === 0 && !wantAvail && !wantUnavail) {
+          renderMarkers([]);
+          return;
+        }
+
+        const filtered = allLocations.filter((loc) => {
+          if (!allChecked && (wantAvail || wantUnavail)) {
+            const isAvail = String(loc.is_available) === "1";
+            if (isAvail && !wantAvail) return false;
+            if (!isAvail && !wantUnavail) return false;
+          }
+
+          if (!allChecked && chosen.length > 0) {
+            if (!chosen.includes(String(loc.category_id))) return false;
+          }
+
+          if (q) {
+            const name = (loc.locations_name || "").toLowerCase();
+            const title = (loc.locations_title || "").toLowerCase();
+            const cat = (
+              categoryNamesById[loc.category_id] || ""
+            ).toLowerCase();
+            if (!name.includes(q) && !title.includes(q) && !cat.includes(q)) {
+              return false;
+            }
+          }
+          return true;
+        });
+
+        renderMarkers(filtered);
+      }
+
+      async function loadLocationsAndRender() {
+        try {
+          // ✅ Fixed: ใช้ API_BASE_URL
+          const res = await fetch(`${API_BASE_URL}/locations`);
+          if (!res.ok) {
+            console.error("GET /locations failed", res.status, res.statusText);
+            showAlert("เรียก API /locations ไม่สำเร็จ");
+            return;
+          }
+          const data = await res.json();
+          allLocations = Array.isArray(data) ? data : [];
+
+          allLocations.forEach((loc) => {
+            loc.has_event = allEvents.some((ev) => {
+              const sameLoc =
+                String(ev.locations_id) === String(loc.locations_id);
+              if (!sameLoc) return false;
+
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+
+              const startDate = new Date(ev.events_date_start);
+              const endDate = new Date(
+                ev.events_date_end || ev.events_date_start
+              );
+              startDate.setHours(0, 0, 0, 0);
+              endDate.setHours(0, 0, 0, 0);
+
+              return today >= startDate && today <= endDate;
+            });
+          });
+
+          overviewBounds = new google.maps.LatLngBounds();
+          allLocations.forEach((loc) => {
+            const lat = safeNumber(loc.coordinates_lat);
+            const lng = safeNumber(loc.coordinates_long);
+            if (isFinite(lat) && isFinite(lng)) {
+              overviewBounds.extend({ lat, lng });
+            }
+          });
+
+          applyFilters();
+        } catch (e) {
+          console.error("Error fetching /locations:", e);
+          showAlert("เชื่อมต่อ /locations ไม่ได้");
+        }
+      }
+
+      // ⭐ ฟังก์ชันโหลดสถิติการเข้าเว็บ
+      async function loadVisitStats() {
+        try {
+          const res = await fetch(`${API_BASE_URL}/visits/stats`);
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+
+          const data = await res.json();
+          console.log("📊 Visit Stats loaded:", data);
+
+          // อัปเดตตัวเลขใน UI
+          const statBoxes = document.querySelectorAll(".stat-box");
+
+          // Box แรก = จำนวนผู้ใช้วันนี้
+          if (statBoxes[0]) {
+            const todayStrong = statBoxes[0].querySelector("strong");
+            if (todayStrong) {
+              todayStrong.textContent = `> ${data.today}`;
+            }
+          }
+
+          // Box ที่สอง = จำนวนผู้ใช้ทั้งหมด
+          if (statBoxes[1]) {
+            const totalStrong = statBoxes[1].querySelector("strong");
+            if (totalStrong) {
+              totalStrong.textContent = `> ${data.total}`;
+            }
+          }
+
+          console.log(
+            `✅ Stats updated: Today=${data.today}, Total=${data.total}`
+          );
+        } catch (error) {
+          console.error("❌ Error loading visit stats:", error);
+
+          // แสดงค่าเดิมถ้าโหลดไม่ได้
+          const statBoxes = document.querySelectorAll(".stat-box");
+          if (statBoxes[0]) {
+            const todayStrong = statBoxes[0].querySelector("strong");
+            if (todayStrong && todayStrong.textContent === "> 15") {
+              todayStrong.textContent = "> 0";
+            }
+          }
+          if (statBoxes[1]) {
+            const totalStrong = statBoxes[1].querySelector("strong");
+            if (totalStrong && totalStrong.textContent === "> 165") {
+              totalStrong.textContent = "> 0";
+            }
+          }
+        }
+      }
+
+      // ⭐ ฟังก์ชันปุ่มไปยังตำแหน่งปัจจุบัน (เหมือน map.html)
+      function setupCurrentLocationButton() {
+        const btn = document.createElement("button");
+        btn.id = "currentLocationBtn";
+        btn.title = "ไปยังตำแหน่งปัจจุบัน";
+        btn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="3" fill="#666"/>
+          </svg>
+        `;
+
+        Object.assign(btn.style, {
+          position: "absolute",
+          right: "10px",
+          bottom: "140px",
+          zIndex: "1",
+          width: "40px",
+          height: "40px",
+          background: "#fff",
+          border: "none",
+          borderRadius: "2px",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          boxShadow: "rgba(0, 0, 0, 0.3) 0px 1px 4px -1px",
+          transition: "all 0.2s",
+        });
+
+        btn.addEventListener("mouseenter", () => {
+          btn.style.background = "#f5f5f5";
+        });
+
+        btn.addEventListener("mouseleave", () => {
+          btn.style.background = "#fff";
+        });
+
+        btn.addEventListener("click", () => {
+          if (!navigator.geolocation) {
+            Swal.fire({
+              icon: "error",
+              title: "ไม่รองรับ",
+              text: "เบราว์เซอร์ของคุณไม่รองรับการระบุตำแหน่ง",
+              confirmButtonColor: "#768e3e",
+            });
+            return;
+          }
+
+          // เปลี่ยนสถานะปุ่มทันที
+          btn.disabled = true;
+          btn.style.opacity = "0.6";
+          btn.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10" stroke-dasharray="5,5">
+                <animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/>
+              </circle>
+            </svg>
+          `;
+
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const userLoc = {
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude,
+              };
+
+              // ลบ marker เก่าถ้ามี
+              if (userLocationMarker) {
+                userLocationMarker.setMap(null);
+              }
+
+              // สร้าง marker ใหม่
+              userLocationMarker = new google.maps.Marker({
+                position: userLoc,
+                map,
+                icon: {
+                  path: google.maps.SymbolPath.CIRCLE,
+                  scale: 8,
+                  fillColor: "#4285F4",
+                  fillOpacity: 1,
+                  strokeColor: "white",
+                  strokeWeight: 3,
+                },
+                zIndex: 9999,
+              });
+
+              // ซูมและแพนไปยังตำแหน่ง (ลดเวลาลง)
+              map.setZoom(17);
+              smoothPanTo(userLoc, 300);
+
+              // คืนสถานะปุ่ม
+              btn.disabled = false;
+              btn.style.opacity = "1";
+              btn.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <circle cx="12" cy="12" r="3" fill="#666"/>
+                </svg>
+              `;
+            },
+            (error) => {
+              console.warn("Cannot get location:", error);
+              let errorMsg = "กรุณาอนุญาตการเข้าถึงตำแหน่งในเบราว์เซอร์";
+
+              if (error.code === error.PERMISSION_DENIED) {
+                errorMsg =
+                  "คุณได้ปฏิเสธการเข้าถึงตำแหน่ง กรุณาอนุญาตในการตั้งค่าเบราว์เซอร์";
+              } else if (error.code === error.POSITION_UNAVAILABLE) {
+                errorMsg = "ไม่สามารถระบุตำแหน่งได้ กรุณาลองอีกครั้ง";
+              } else if (error.code === error.TIMEOUT) {
+                errorMsg = "หมดเวลาในการระบุตำแหน่ง กรุณาลองอีกครั้ง";
+              }
+
+              Swal.fire({
+                icon: "warning",
+                title: "ไม่สามารถเข้าถึงตำแหน่ง",
+                text: errorMsg,
+                confirmButtonColor: "#768e3e",
+              });
+
+              // คืนสถานะปุ่ม
+              btn.disabled = false;
+              btn.style.opacity = "1";
+              btn.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <circle cx="12" cy="12" r="3" fill="#666"/>
+                </svg>
+              `;
+            },
+            {
+              enableHighAccuracy: false,
+              timeout: 5000,
+              maximumAge: 30000,
+            }
+          );
+        });
+
+        document.getElementById("map").appendChild(btn);
+      }
+
+      window.initMap = async function () {
+        map = new google.maps.Map(document.getElementById("map"), {
+          center: { lat: 16.4726, lng: 102.8379 },
+          zoom: 17,
+          disableDefaultUI: true,
+          zoomControl: true,
+          mapId: "41ac7e29835b90cc2fb7a7a0",
+          clickableIcons: false,
+          tilt: 0,
+          heading: 0,
+        });
+
+        await google.maps.importLibrary("marker");
+
+        class KKZPopup extends google.maps.OverlayView {
+          constructor(position, html) {
+            super();
+            this.position = position;
+            this.html = html;
+            this.div = null;
+          }
+          onAdd() {
+            this.div = document.createElement("div");
+            this.div.innerHTML = this.html;
+
+            this.div.style.pointerEvents = "auto";
+            this.div
+              .querySelectorAll("*")
+              .forEach((el) => (el.style.pointerEvents = "auto"));
+
+            const stop = (e) => {
+              e.stopPropagation();
+            };
+            [
+              "click",
+              "dblclick",
+              "contextmenu",
+              "mousedown",
+              "mouseup",
+              "pointerdown",
+              "pointerup",
+              "touchstart",
+              "touchend",
+            ].forEach((ev) =>
+              this.div.addEventListener(ev, stop, { passive: false })
+            );
+
+            this.getPanes().floatPane.appendChild(this.div);
+          }
+
+          draw() {
+            const projection = this.getProjection();
+            const pos = projection.fromLatLngToDivPixel(this.position);
+            if (this.div) {
+              this.div.style.left = pos.x + "px";
+              this.div.style.top = pos.y + "px";
+              this.div.style.position = "absolute";
+            }
+          }
+          onRemove() {
+            if (this.div && this.div.parentNode) {
+              this.div.parentNode.removeChild(this.div);
+            }
+            this.div = null;
+          }
+        }
+
+        function addResetControl() {
+          const control = document.createElement("div");
+          control.className = "kkz-reset-control";
+
+          // ⭐ แปลข้อความ "Reset view"
+          const resetViewText = window.translator?.t('locations.resetView') || 'Reset view';
+
+          control.innerHTML = `
+    <button type="button" class="kkz-reset-btn" aria-label="${resetViewText}">
+      ⤢ ${resetViewText}
+    </button>
+  `;
+
+          control.querySelector("button").addEventListener("click", () => {
+            closeActivePopup();
+            if (overviewBounds && !overviewBounds.isEmpty()) {
+              fitOverviewWithClamp(overviewBounds);
+            } else {
+              map.setZoom(17);
+              map.setCenter({ lat: 16.4726, lng: 102.8379 });
+            }
+          });
+
+          map.controls[google.maps.ControlPosition.TOP_LEFT].push(control);
+        }
+
+        window.editLocation = editLocation;
+        window.deleteLocation = deleteLocation;
+        window.confirmToggleAvailability = confirmToggleAvailability;
+
+        window.showPopup = function (marker, html) {
+          if (activePopup) activePopup.setMap(null);
+
+          if (typeof closeCard === "function") closeCard();
+
+          activePopup = new KKZPopup(marker.position, html);
+          activePopup.setMap(map);
+        };
+
+        const txt = document.getElementById("txtSearch");
+        const btnClr = document.getElementById("btnClearSearch");
+        const chkA = document.getElementById("chkAvailable");
+        const chkU = document.getElementById("chkUnavailable");
+
+        if (txt) txt.addEventListener("input", debounce(applyFilters, 120));
+        if (btnClr)
+          btnClr.addEventListener("click", () => {
+            if (txt) txt.value = "";
+            applyFilters();
+          });
+        if (chkA)
+          chkA.addEventListener("change", () => {
+            document.getElementById("chkAll").checked = false;
+            syncAllCheckbox();
+            applyFilters();
+          });
+        if (chkU)
+          chkU.addEventListener("change", () => {
+            document.getElementById("chkAll").checked = false;
+            syncAllCheckbox();
+            applyFilters();
+          });
+
+        await Promise.all([loadCategories(), loadSpecies(), loadEvents()]);
+        await loadLocationsAndRender();
+
+        // ⭐ เพิ่มบรรทัดนี้
+        await loadVisitStats();
+        addResetControl();
+        addSearchControl();
+        setupCurrentLocationButton(); // ⭐ เพิ่มปุ่มตำแหน่งปัจจุบัน
+
+        map.addListener("click", () => {
+          closeActivePopup();
+          if (typeof closeCard === "function") closeCard();
+        });
+      };
+
+      function addSearchControl() {
+        const wrap = document.getElementById("searchWrap");
+        if (!wrap) return;
+
+        if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+
+        wrap.hidden = false;
+        wrap.style.display = "block";
+        wrap.style.position = "absolute";
+        wrap.style.top = "15px";
+        wrap.style.right = "0px";
+        wrap.style.width = "320px";
+        wrap.style.maxWidth = "90vw";
+        wrap.style.background = "transparent";
+
+        const box = wrap.querySelector(".custom-search-box");
+        if (box) {
+          box.style.boxShadow = "0 2px 8px rgba(0,0,0,.15)";
+          box.style.border = "none";
+        }
+
+        const mapWrap = document.querySelector(".map-placeholder");
+        mapWrap.style.position = "relative";
+        mapWrap.appendChild(wrap);
+      }
+
+      function debounce(fn, ms = 200) {
+        let t;
+        return (...args) => {
+          clearTimeout(t);
+          t = setTimeout(() => fn.apply(this, args), ms);
+        };
+      }
+
+      function handleEditClick(e, id) {
+        e?.preventDefault();
+        e?.stopPropagation();
+        closeActivePopup();
+        editLocation(id);
+      }
+
+      function handleDeleteClick(e, id) {
+        e?.preventDefault();
+        e?.stopPropagation();
+        closeActivePopup();
+        deleteLocation(id);
+      }
+
+      async function editLocation(id) {
+        closeActivePopup();
+
+        // ⭐ รอให้ translator พร้อมก่อน
+        if (window.translator) {
+          await window.translator.waitUntilReady();
+        }
+
+        try {
+          // ✅ Fixed: ใช้ API_BASE_URL
+          const res = await fetch(`${API_BASE_URL}/locations/${id}`);
+          const loc = await res.json();
+
+          document.getElementById("modalCategory").value = loc.category_id;
+          document.getElementById("modalName").value = loc.locations_name;
+          document.getElementById("modalTitle").value = loc.locations_title;
+          document.getElementById("modalLat").value = loc.coordinates_lat;
+          document.getElementById("modalLng").value = loc.coordinates_long;
+          document.getElementById("species_id").value = loc.species_id || "";
+
+          const preview = document.getElementById("imagePreview");
+          if (loc.locations_image) {
+            preview.src =
+              window.location.origin +
+              "/" +
+              loc.locations_image.replace(/^\/+/, "");
+            preview.style.display = "block";
+          }
+
+          const backdrop = document.getElementById("locationModalBackdrop");
+          backdrop.classList.add("show");
+          backdrop.setAttribute("aria-hidden", "false");
+          document.body.classList.add("modal-open");
+
+          const createBtn = document.getElementById("createLocationBtn");
+          // ⭐ แปลข้อความปุ่ม "Update"
+          const updateText = window.translator?.t('common.update') || 'Update';
+          createBtn.textContent = updateText;
+          createBtn.onclick = () => updateLocation(id);
+        } catch (err) {
+          console.error(err);
+          // ⭐ แปล error message
+          const errorTitle = window.translator?.t('common.error') || 'Error';
+          const errorMsg = window.translator?.t('locations.errorLoadData') || 'Cannot load location data';
+          Swal.fire(errorTitle, errorMsg, "error");
+        }
+      }
+
+      async function updateLocation(id) {
+        const formData = new FormData();
+        formData.append(
+          "category_id",
+          document.getElementById("modalCategory").value
+        );
+        formData.append(
+          "locations_name",
+          document.getElementById("modalName").value
+        );
+        formData.append(
+          "locations_title",
+          document.getElementById("modalTitle").value
+        );
+        formData.append(
+          "coordinates_lat",
+          document.getElementById("modalLat").value
+        );
+        formData.append(
+          "coordinates_long",
+          document.getElementById("modalLng").value
+        );
+        formData.append(
+          "species_id",
+          document.getElementById("species_id").value || ""
+        );
+
+        const fileInput = document.getElementById("modalImage");
+        if (fileInput && fileInput.files[0]) {
+          formData.append("image", fileInput.files[0]);
+        }
+
+        try {
+          // ✅ Fixed: ใช้ API_BASE_URL
+          const res = await fetch(`${API_BASE_URL}/locations/${id}`, {
+            method: "PATCH",
+            headers: getAuthHeaders(),
+            body: formData,
+          });
+
+          if (!res.ok) {
+            const msg = await res.text();
+            throw new Error("Update failed: " + msg);
+          }
+
+          // ⭐ แปล success message
+          const successTitle = window.translator?.t('locations.updated') || 'Updated!';
+          const successMsg = window.translator?.t('locations.updateSuccess') || 'Location updated successfully.';
+          Swal.fire(successTitle, successMsg, "success");
+          
+          closeActivePopup();
+          reallyCloseModal?.();
+          await loadLocationsAndRender();
+        } catch (err) {
+          const errorTitle = window.translator?.t('common.error') || 'Error';
+          Swal.fire(errorTitle, err.message, "error");
+        }
+      }
+
+      async function deleteLocation(id) {
+        closeActivePopup();
+
+        // ⭐ รอให้ translator พร้อมและโหลด translations เสร็จ
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+            // รอให้โหลด JSON เสร็จอีกครั้ง
+            const currentLang = window.translator.getCurrentLanguage();
+            if (!window.translator.isInitialized()) {
+              await window.translator.loadLanguage(currentLang);
+            }
+          } catch (err) {
+            console.warn('⚠️ Translator not ready:', err);
+          }
+        }
+
+        // ⭐ แปล confirmation dialog
+        const confirmTitle = window.translator?.t('locations.confirmDelete') || 'คุณแน่ใจหรือไม่?';
+        const confirmText = window.translator?.t('locations.confirmDeleteText') || 'การดำเนินการนี้จะลบสถานที่อย่างถาวร';
+        const yesText = window.translator?.t('locations.yesDelete') || 'ใช่ ลบเลย';
+        const cancelText = window.translator?.t('common.cancel') || 'ยกเลิก';
+
+        console.log('🌐 Delete Dialog Language:', window.translator?.getCurrentLanguage());
+        console.log('📝 Translated texts:', { confirmTitle, confirmText, yesText, cancelText });
+
+        Swal.fire({
+          title: confirmTitle,
+          text: confirmText,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: yesText,
+          cancelButtonText: cancelText,
+          confirmButtonColor: "#e74c3c",
+          cancelButtonColor: "#aaa",
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        }).then(async (result) => {
+          if (!result.isConfirmed) return;
+
+          try {
+            // ✅ Fixed: ใช้ API_BASE_URL
+            const res = await fetch(`${API_BASE_URL}/locations/${id}`, {
+              method: "DELETE",
+              headers: getAuthHeaders(),
+            });
+            if (!res.ok) throw new Error("Failed to delete");
+
+            // ⭐ แปล success message
+            const deletedTitle = window.translator?.t('locations.deleted') || 'ลบแล้ว!';
+            const deletedMsg = window.translator?.t('locations.deleteSuccess') || 'ลบสถานที่แล้ว';
+            Swal.fire({
+              title: deletedTitle,
+              text: deletedMsg,
+              icon: "success",
+              confirmButtonColor: "#768e3e",
+              customClass: {
+                popup: "custom-logout-popup",
+                title: "custom-logout-title",
+                confirmButton: "custom-logout-confirm",
+                htmlContainer: "custom-logout-text",
+              },
+            });
+            
+            await loadLocationsAndRender();
+          } catch (err) {
+            const errorTitle = window.translator?.t('common.error') || 'ข้อผิดพลาด';
+            Swal.fire({
+              title: errorTitle,
+              text: err.message,
+              icon: "error",
+              confirmButtonColor: "#768e3e",
+              customClass: {
+                popup: "custom-logout-popup",
+                title: "custom-logout-title",
+                confirmButton: "custom-logout-confirm",
+                htmlContainer: "custom-logout-text",
+              },
+            });
+          }
+        });
+      }
+
+      async function confirmToggleAvailability(id, checkboxEl) {
+        // ⭐ รอให้ translator พร้อมและโหลด translations เสร็จ
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+            const currentLang = window.translator.getCurrentLanguage();
+            if (!window.translator.isInitialized()) {
+              await window.translator.loadLanguage(currentLang);
+            }
+          } catch (err) {
+            console.warn('⚠️ Translator not ready:', err);
+          }
+        }
+
+        const toAvailable = checkboxEl.checked;
+        const label = toAvailable ? 
+          (window.translator?.t('locations.available') || 'พร้อมใช้งาน') : 
+          (window.translator?.t('locations.unavailable') || 'ไม่พร้อมใช้งาน');
+
+        // ⭐ แปล confirmation dialog
+        const confirmTitle = window.translator?.t('locations.changeAvailability') || 'เปลี่ยนสถานะการใช้งาน?';
+        const confirmText = window.translator?.t('locations.confirmAvailabilityText', {status: label}) || 
+          `คุณแน่ใจหรือไม่ที่จะเปลี่ยนสถานที่นี้เป็น ${label}?`;
+        const yesText = window.translator?.t('locations.yesChange') || 'ใช่ เปลี่ยน';
+        const cancelText = window.translator?.t('common.cancel') || 'ยกเลิก';
+
+        console.log('🌐 Toggle Dialog Language:', window.translator?.getCurrentLanguage());
+        console.log('📝 Translated texts:', { confirmTitle, confirmText, yesText, cancelText });
+
+        const { isConfirmed } = await Swal.fire({
+          title: confirmTitle,
+          text: confirmText,
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonText: yesText,
+          cancelButtonText: cancelText,
+          confirmButtonColor: "#768e3e",
+          cancelButtonColor: "#aaa",
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        });
+
+        if (!isConfirmed) {
+          checkboxEl.checked = !toAvailable;
+          return;
+        }
+
+        const rawRole = getRoleRaw();
+        if (!rawRole) {
+          checkboxEl.checked = !toAvailable;
+          const errorTitle = window.translator?.t('common.error') || 'Error';
+          const errorMsg = window.translator?.t('locations.missingRole') || 
+            'Missing role in storage. Please login again.';
+          Swal.fire(errorTitle, errorMsg, "error");
+          return;
+        }
+
+        try {
+          // ✅ Fixed: ใช้ API_BASE_URL
+          let res = await fetch(
+            `${API_BASE_URL}/locations/${id}/availability`,
+            {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                ...getAuthHeaders(),
+              },
+              body: JSON.stringify({ is_available: toAvailable ? 1 : 0 }),
+            }
+          );
+
+          if (!res.ok) {
+            res = await fetch(`${API_BASE_URL}/locations/${id}`, {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                ...getAuthHeaders(),
+              },
+              body: JSON.stringify({ is_available: toAvailable ? 1 : 0 }),
+            });
+          }
+
+          if (!res.ok) {
+            let msg = window.translator?.t('locations.failedUpdate') || 
+              'Failed to update availability';
+            try {
+              const j = await res.json();
+              if (j && (j.message || j.error)) msg = j.message || j.error;
+            } catch (_) {}
+            throw new Error(msg + ` (HTTP ${res.status})`);
+          }
+
+          closeActivePopup();
+          await loadLocationsAndRender();
+          
+          // ⭐ แปล success message
+          const updatedTitle = window.translator?.t('locations.updated') || 'อัปเดตแล้ว';
+          const updatedMsg = window.translator?.t('locations.markedAs', {status: label}) || 
+            `เปลี่ยนเป็น ${label} แล้ว`;
+          
+          Swal.fire({
+            title: updatedTitle,
+            text: updatedMsg,
+            icon: "success",
+            confirmButtonColor: "#768e3e",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              cancelButton: "custom-logout-cancel",
+              htmlContainer: "custom-logout-text",
+            },
+          });
+        } catch (err) {
+          checkboxEl.checked = !toAvailable;
+          const errorTitle = window.translator?.t('common.error') || 'ข้อผิดพลาด';
+          const errorMsg = err.message || 
+            (window.translator?.t('locations.failedUpdate') || 'ไม่สามารถอัปเดตสถานะการใช้งานได้');
+          Swal.fire(errorTitle, errorMsg, "error");
+        }
+      }
+    </script>
+
+    <!-- Google Maps -->
+    <script>
+      async function loadGoogleMaps() {
+        try {
+          const res = await fetch("http://localhost:8000/api/config/maps-key");
+          const data = await res.json();
+
+          if (!data.key) throw new Error("No API key received");
+
+          const script = document.createElement("script");
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${data.key}&callback=initMap`;
+          script.async = true;
+          script.defer = true;
+          document.head.appendChild(script);
+        } catch (err) {
+          console.error("Failed to load Google Maps API:", err);
+        }
+      }
+
+      // ✅ โหลด Google Maps หลัง DOM พร้อม
+      document.addEventListener("DOMContentLoaded", loadGoogleMaps);
+    </script>
+
+    <!-- ===================== โหลด Header และ Modal ===================== -->
+    <script>
+      document.addEventListener("DOMContentLoaded", async () => {
+        try {
+          // ⭐ รอให้ translator พร้อมก่อน
+          if (window.translator) {
+            await window.translator.waitUntilReady();
+            console.log('✅ Translator ready in locations.html');
+          }
+
+          /* ===========================
+       1) โหลด Header
+    ============================*/
+          const headerHtml = await fetch(
+            "../../components/header/header.html"
+          ).then((r) => r.text());
+          const headerEl = document.getElementById("header");
+          if (headerEl) {
+            headerEl.innerHTML = headerHtml;
+          }
+
+          // ⭐ รอให้ DOM update
+          await new Promise((resolve) => setTimeout(resolve, 100));
+
+          // ⭐ เรียกใช้ initializeHeaderAfterLoad
+          if (typeof window.initializeHeaderAfterLoad === "function") {
+            console.log(
+              "📌 Calling initializeHeaderAfterLoad from locations.html"
+            );
+            await window.initializeHeaderAfterLoad();
+          } else {
+            console.warn("⚠️ Fallback to manual init");
+            if (typeof renderHeaderByRole === "function") renderHeaderByRole();
+            if (typeof initializeHeaderUser === "function")
+              initializeHeaderUser();
+            if (typeof checkLogin === "function") checkLogin();
+          }
+
+          // ⭐ แปลภาษาหน้า locations หลังโหลด header เสร็จ
+          if (window.translator) {
+            window.translator.updateDOM();
+            console.log('✅ Locations page translated');
+          }
+
+          /* ===========================
+       ⭐ 2) โหลด Feedback Modal HTML
+    ============================*/
+          const fbHtml = await fetch(
+            "/frontend/admin/components/feedback/fb-comment.html"
+          )
+            .then((r) => r.text())
+            .catch(() => "");
+
+          if (fbHtml) {
+            document.getElementById("feedback-modal-container").innerHTML =
+              fbHtml;
+          }
+
+          /* ===========================
+       ⭐ 3) โหลด Feedback Modal JS
+    ============================*/
+          const fbScript = document.createElement("script");
+          fbScript.src = "/frontend/admin/components/feedback/fb-comment.js";
+          fbScript.onload = () => {
+            console.log("🔥 Feedback Modal Ready — INIT NOW");
+            if (typeof initFeedbackModal === "function") {
+              initFeedbackModal();
+            }
+          };
+          document.body.appendChild(fbScript);
+
+          /* ✅ โหลด Fragment: location-create.html + JS */
+          const frag = await fetch("./location-create.html").then((r) =>
+            r.text()
+          );
+
+          // ✅ เพิ่มบรรทัดนี้เพื่อสร้าง wrap div ก่อนใช้
+          const wrap = document.createElement("div");
+          wrap.innerHTML = frag;
+          document.body.appendChild(wrap);
+
+          await new Promise((resolve, reject) => {
+            const s = document.createElement("script");
+            s.src = "./location-create.js";
+            s.onload = resolve;
+            s.onerror = reject;
+            document.head.appendChild(s);
+          });
+
+          console.log("✅ location-create.js loaded successfully");
+
+          /* ✅ bind ปุ่ม Add หลัง JS โหลดแล้วแน่ๆ */
+          const addBtn = document.getElementById("openModalBtn");
+          if (addBtn) {
+            const role = (getRoleRaw() || "").toUpperCase();
+            if (role !== "LOCATION_ADMIN" && role !== "SUPER_ADMIN") {
+              addBtn.style.display = "none";
+            } else {
+              addBtn.addEventListener("click", () => {
+                closeActivePopup();
+                openLocationModal(); // ตอนนี้มีแน่นอน!
+              });
+            }
+          }
+        } catch (err) {
+          console.error("❌ Error loading fragments or scripts", err);
+        }
+      });
+
+      /* ✅ แสดงรายละเอียด Location */
+      async function showLocationDetails(locationId) {
+        try {
+          if (typeof closeCard === "function") closeCard();
+          if (typeof loadDetailsByLocation === "function") {
+            loadDetailsByLocation(locationId, activePopup);
+          } else {
+            console.error("loadDetailsByLocation is not defined!");
+          }
+        } catch (err) {
+          console.error("showLocationDetails error", err);
+        }
+      }
+    </script>
+
+    <script>
+      // รีเฟรชสถิติทุก 30 วินาที
+      setInterval(() => {
+        if (typeof loadVisitStats === "function") {
+          loadVisitStats();
+        }
+      }, 30000);
+      
+      // ⭐ ฟังการเปลี่ยนภาษา และอัพเดท DOM
+      if (window.translator) {
+        window.translator.subscribe((lang) => {
+          console.log('🌐 Language changed in locations page:', lang);
+          
+          // อัพเดท DOM elements
+          window.translator.updateDOM();
+          
+          // ⭐ อัพเดท category labels
+          updateCategoryLabels();
+          
+          // ⚠️ ไม่ต้อง re-render markers เพราะจะทำให้เกิด error ถ้า google maps ยังไม่พร้อม
+          // markers จะถูกแปลตอนคลิกใหม่อยู่แล้ว
+        });
+      }
+
+      // ⭐ ฟังก์ชันอัพเดท category labels
+      function updateCategoryLabels() {
+        const labels = document.querySelectorAll('#categoryFilterList label span[data-i18n]');
+        labels.forEach(span => {
+          const key = span.getAttribute('data-i18n');
+          if (key && window.translator) {
+            span.textContent = window.translator.t(key);
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

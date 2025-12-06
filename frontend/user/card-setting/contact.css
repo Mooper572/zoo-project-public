@@ -1,0 +1,122 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+/* HEADER */
+.ct-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  background: white;
+  padding: 20px 20px;
+  z-index: 50;
+}
+
+/* ⭐ clickable area */
+.ct-back-area {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  cursor: pointer;
+}
+
+.ct-back-area img {
+  margin-top: 0px;
+  width: 10px;
+  height: 15px;
+  transform: rotate(180deg);
+}
+
+.ct-back-area h3 {
+  font-size: 17px;
+  font-weight: 500;
+  color: #758e3a;
+}
+
+/* CONTAINER */
+.ct-container {
+  padding: 10px 30px 30px;
+  text-align: center;
+}
+
+/* LOGO */
+.ct-logo {
+  width: 90px;
+  margin: 0px auto 8px;
+}
+
+/* TEXT TITLES */
+.ct-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #3d4043;
+}
+
+.ct-subtitle {
+  font-size: 15px;
+  color: #818181;
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+/* DIVIDER */
+.ct-divider {
+  margin: 25px 0;
+  border: none;
+  height: 1px;
+  background: #D2D2D2;
+}
+
+/* SECTION TITLES */
+.ct-section-title {
+  text-align: left;
+  font-size: 16px;
+  font-weight: 600;
+  color: #3d4043;
+  margin-top: 20px;
+  margin-bottom: 5px;
+}
+
+/* NORMAL TEXT */
+.ct-text {
+  font-size: 14px;
+  color: #555;
+  text-align: left;
+  line-height: 1.4;
+}
+
+/* ROW WITH ICON */
+.ct-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0;
+}
+
+.ct-icon {
+  width: 16px;
+}
+
+/* BUTTON */
+.ct-call-btn {
+  width: 100%;
+  padding: 12px;
+  margin-top: 30px;
+  font-size: 16px;
+  font-weight: 500;
+  border: 2px solid #768e3a;
+  background: transparent;
+  color: #768e3a;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.ct-call-btn:hover {
+  background: #768e3a;
+  color: white;
+}

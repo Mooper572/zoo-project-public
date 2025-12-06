@@ -1,0 +1,72 @@
+<link rel="stylesheet" href="/frontend/user/card-setting/feedback.css" />
+
+<header class="fb-header">
+  <div class="fb-back-area" onclick="closeFeedbackSlide()">
+    <img src="http://127.0.0.1:8000/image/setting-arrow.png" alt="back" />
+    <h3 data-translate="feedback">Feedback</h3>
+  </div>
+</header>
+
+<main class="fb-container">
+  <h2 class="fb-title" data-translate="share_feedback">Share your feedback</h2>
+  <p class="fb-subtitle" data-translate="rate_experience">Rate your experience</p>
+
+  <!-- ⭐ Rating -->
+  <div class="fb-rating-box">
+    <div class="fb-star-box">
+      <img
+        src="http://127.0.0.1:8000/image/star.svg"
+        class="star fb-star"
+        data-value="1"
+      />
+    </div>
+    <div class="fb-star-box">
+      <img
+        src="http://127.0.0.1:8000/image/star.svg"
+        class="star fb-star"
+        data-value="2"
+      />
+    </div>
+    <div class="fb-star-box">
+      <img
+        src="http://127.0.0.1:8000/image/star.svg"
+        class="star fb-star"
+        data-value="3"
+      />
+    </div>
+    <div class="fb-star-box">
+      <img
+        src="http://127.0.0.1:8000/image/star.svg"
+        class="star fb-star"
+        data-value="4"
+      />
+    </div>
+    <div class="fb-star-box">
+      <img
+        src="http://127.0.0.1:8000/image/star.svg"
+        class="star fb-star"
+        data-value="5"
+      />
+    </div>
+  </div>
+
+  <form id="feedbackForm">
+    <input type="text" id="fullname" class="fb-input" data-translate="fullname_placeholder" placeholder="Full Name" />
+    <input
+      type="text"
+      id="email"
+      class="fb-input"
+      data-translate="email_placeholder"
+      placeholder="Email Address"
+    />
+    <textarea
+      id="message"
+      class="fb-input fb-textarea"
+      data-translate="message_placeholder"
+      placeholder="Your message"
+      rows="9"
+    ></textarea>
+
+    <button type="submit" class="fb-submit-btn" data-translate="submit">Submit</button>
+  </form>
+</main>

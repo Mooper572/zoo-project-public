@@ -1,0 +1,138 @@
+<div class="header">
+  <img
+    src="http://127.0.0.1:8000/image/logo.png"
+    alt="Khon Kaen Zoo"
+    class="logo"
+  />
+  <div class="lang-icon" id="langIcon">
+    <img src="http://127.0.0.1:8000/image/globe-icon.png" alt="Language" />
+  </div>
+
+  <!-- Language Dropdown -->
+  <div id="languageDropdown" class="language-dropdown">
+    <div class="lang-option" data-lang="en">
+      <span class="flag">GB</span>
+      <span class="lang-name">English</span>
+      <span class="checkmark">✓</span>
+    </div>
+    <div class="lang-option" data-lang="th">
+      <span class="flag">TH</span>
+      <span class="lang-name">ไทย</span>
+      <span class="checkmark">✓</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // โหลด CSS ให้ header อัตโนมัติ
+  (function () {
+    const id = "header-css";
+    if (!document.getElementById(id)) {
+      const link = document.createElement("link");
+      link.id = id;
+      link.rel = "stylesheet";
+      link.href = "/frontend/user/components/header/header.css";
+      document.head.appendChild(link);
+      console.log("✅ CSS loaded");
+    }
+  })();
+
+  // โหลด translator.js แบบ sync
+  (function () {
+    const id = "translator-js";
+    if (!document.getElementById(id)) {
+      const script = document.createElement("script");
+      script.id = id;
+      script.src = "/frontend/user/translator/translator.js";
+      document.head.appendChild(script);
+      console.log("✅ Translator.js loaded");
+    }
+  })();
+
+  // ฟังก์ชันจัดการ Language Dropdown
+  function toggleLanguageDropdown() {
+    console.log("🔄 toggleLanguageDropdown called");
+    const dropdown = document.getElementById("languageDropdown");
+    if (dropdown) {
+      dropdown.classList.toggle("show");
+      console.log("✅ Dropdown toggled. Current classes:", dropdown.className);
+    } else {
+      console.error("❌ Dropdown element not found!");
+    }
+  }
+
+  function changeLanguage(lang) {
+    console.log("🌐 Changing language to:", lang);
+    if (typeof loadTranslations === "function") {
+      loadTranslations(lang);
+      closeLanguageDropdown();
+    } else {
+      console.warn("⚠️ loadTranslations not found, using fallback");
+      localStorage.setItem("userLanguage", lang);
+      location.reload();
+    }
+  }
+
+  function closeLanguageDropdown() {
+    const dropdown = document.getElementById("languageDropdown");
+    if (dropdown) {
+      dropdown.classList.remove("show");
+      console.log("✅ Dropdown closed");
+    }
+  }
+
+  // รอให้ DOM โหลดเสร็จก่อน
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initLanguageDropdown);
+  } else {
+    initLanguageDropdown();
+  }
+
+  function initLanguageDropdown() {
+    console.log("🚀 Initializing language dropdown");
+
+    // กำหนด Event Listener สำหรับ lang icon
+    const langIcon = document.getElementById("langIcon");
+    if (langIcon) {
+      langIcon.addEventListener("click", function (e) {
+        e.stopPropagation();
+        console.log("🖱️ Lang icon clicked");
+        toggleLanguageDropdown();
+      });
+      console.log("✅ Lang icon event listener added");
+    } else {
+      console.error("❌ Lang icon not found!");
+    }
+
+    // กำหนด Event Listener สำหรับแต่ละตัวเลือกภาษา
+    const langOptions = document.querySelectorAll(".lang-option");
+    console.log("📋 Found", langOptions.length, "language options");
+    
+    langOptions.forEach(function (option) {
+      option.addEventListener("click", function () {
+        const lang = this.getAttribute("data-lang");
+        console.log("🖱️ Language option clicked:", lang);
+        changeLanguage(lang);
+      });
+    });
+
+    // ปิด dropdown เมื่อคลิกข้างนอก
+    document.addEventListener("click", function (event) {
+      const langIcon = document.getElementById("langIcon");
+      const dropdown = document.getElementById("languageDropdown");
+
+      if (!langIcon || !dropdown) return;
+
+      if (!langIcon.contains(event.target) && !dropdown.contains(event.target)) {
+        closeLanguageDropdown();
+      }
+    });
+
+    console.log("✅ Language dropdown initialized successfully");
+  }
+
+  // สำรองไว้บน window object
+  window.toggleLanguageDropdown = toggleLanguageDropdown;
+  window.changeLanguage = changeLanguage;
+  window.closeLanguageDropdown = closeLanguageDropdown;
+</script>

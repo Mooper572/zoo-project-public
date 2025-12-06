@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khon Kaen Zoo - Create Admin</title>
+
+    <link rel="stylesheet" href="admin-create.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/frontend/admin/translator/translator.js"></script>
+    <script src="/frontend/admin/components/auth/auth.js"></script>
+    <script src="/frontend/admin/components/header/header.js" defer></script>
+  </head>
+  <body>
+    <!-- Header -->
+    <div id="header"></div>
+
+    <!-- ⭐ ADD FB MODAL CONTAINER -->
+    <div id="feedback-modal-container"></div>
+
+    <!-- Create / Edit Admin Form -->
+    <main>
+      <form id="adminForm" class="card" novalidate autocomplete="off">
+        <div class="page-title">
+          <button
+            type="button"
+            class="back-button"
+            onclick="handleGoBack()"
+            aria-label="Back"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5"></path>
+              <path d="M12 5L5 12l7 7"></path>
+            </svg>
+          </button>
+          <p id="formTitle" data-i18n="adminCreate.title">CREATE NEW USER</p>
+        </div>
+
+        <!-- Full name -->
+        <div class="row">
+          <div class="field">
+            <label for="firstname" data-i18n="adminCreate.form.firstName">Full Name</label>
+            <input
+              type="text"
+              id="firstname"
+              name="firstname"
+              data-i18n-placeholder="adminCreate.form.firstNamePlaceholder"
+              placeholder="Enter first name"
+              required
+              autocomplete="off"
+            />
+          </div>
+          <div class="field spacer">
+            <label class="invisible">&nbsp;</label>
+            <input
+              type="text"
+              id="lastname"
+              name="lastname"
+              data-i18n-placeholder="adminCreate.form.lastNamePlaceholder"
+              placeholder="Enter last name"
+              required
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <!-- Username -->
+        <div class="row single">
+          <div class="field full">
+            <label for="username" data-i18n="adminCreate.form.username">Username</label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              data-i18n-placeholder="adminCreate.form.usernamePlaceholder"
+              placeholder="Enter username"
+              required
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <!-- Email -->
+        <div class="row single">
+          <div class="field full">
+            <label for="email" data-i18n="adminCreate.form.email">Email Address</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              data-i18n-placeholder="adminCreate.form.emailPlaceholder"
+              placeholder="Enter email address"
+              required
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <!-- Gender -->
+        <div class="row single">
+          <div class="field full">
+            <label data-i18n="animalsCreate.form.gender">Gender</label>
+            <div class="radios" id="genderGroup">
+              <label class="radio">
+                <input
+                  type="radio"
+                  name="gender"
+                  value="Male"
+                  autocomplete="off"
+                />
+                <span data-i18n="animalsCreate.form.male">Male</span>
+              </label>
+              <label class="radio">
+                <input
+                  type="radio"
+                  name="gender"
+                  value="Female"
+                  autocomplete="off"
+                />
+                <span data-i18n="animalsCreate.form.female">Female</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="row single">
+          <div class="field full">
+            <label for="password" data-i18n="adminCreate.form.password">Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              data-i18n-placeholder="adminCreate.form.passwordPlaceholder"
+              placeholder="Enter password"
+              minlength="6"
+              required
+              autocomplete="new-password"
+            />
+            <small id="pwHint" style="display: none; color: #666"
+              >Leave blank to keep current password.</small
+            >
+          </div>
+        </div>
+
+        <!-- Phone + Role -->
+        <div class="row">
+          <div class="field">
+            <label for="phone_number" data-i18n="adminCreate.form.phone">Phone Number</label>
+            <input
+              type="tel"
+              id="phone_number"
+              name="phone_number"
+              data-i18n-placeholder="adminCreate.form.phonePlaceholder"
+              placeholder="Enter phone number"
+              inputmode="numeric"
+              autocomplete="off"
+              required
+            />
+          </div>
+          <div class="field spacer">
+            <label for="role" data-i18n="adminCreate.form.role">User Role</label>
+            <select
+              id="role"
+              name="role"
+              required
+              class="role"
+              autocomplete="off"
+            >
+              <option value="" selected disabled data-i18n="adminCreate.form.selectRole">Select user role</option>
+              <option value="SUPER_ADMIN" data-i18n="roles.super">Super</option>
+              <option value="LOCATION_ADMIN" data-i18n="roles.location">Location</option>
+              <option value="EVENT_ADMIN" data-i18n="roles.event">Event</option>
+              <option value="NEWS_ADMIN" data-i18n="roles.news">News</option>
+              <option value="ANIMAL_ADMIN" data-i18n="roles.animal">Animal</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="actions">
+          <button type="submit" class="primary" id="submitBtn" data-i18n="adminCreate.title">
+            CREATE NEW USER
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <script>
+      const API_BASE = "http://localhost:8000/api";
+      const params = new URLSearchParams(window.location.search);
+      const adminId = params.get("id");
+
+      // ===== Duplicate check state =====
+      let existingAdmins = [];
+      let originalUsername = "";
+      let originalEmail = "";
+      let duplicateError = false;
+
+      async function loadExistingAdmins() {
+        try {
+          const res = await fetch(`${API_BASE}/admins`, {
+            headers: getAuthHeaders(),
+          });
+          if (!res.ok) throw new Error("fetch admins not ok");
+          existingAdmins = await res.json();
+        } catch (e) {
+          console.warn("Cannot load admin list for duplicate check:", e);
+          existingAdmins = [];
+        }
+      }
+
+      function isValueTaken(field, value, currentId) {
+        if (!value) return false;
+        const v = String(value).trim().toLowerCase();
+        return existingAdmins.some((a) => {
+          const id = String(a.admin_id ?? a.id ?? "");
+          const sameUser = id === String(currentId || "");
+          if (sameUser) return false;
+          const target = String(a[field] || "")
+            .trim()
+            .toLowerCase();
+          return target === v;
+        });
+      }
+
+      async function validateUsernameUnique() {
+        const el = document.getElementById("username");
+        const val = el.value.trim();
+        if (adminId && val.toLowerCase() === originalUsername.toLowerCase())
+          return false;
+        if (isValueTaken("username", val, adminId)) {
+          duplicateError = true;
+          
+          const errorTitle = window.translator?.t("notifications.duplicateError", {field: window.translator?.t("adminCreate.form.username") || "Username"}) || "Username already exists";
+          const errorText = window.translator?.t("validation.usernameTaken") || "This username is already taken. Please choose another.";
+          
+          await Swal.fire({
+            icon: "error",
+            title: errorTitle,
+            text: errorText,
+            confirmButtonColor: "#768e3e",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              htmlContainer: "custom-logout-text",
+            },
+          });
+          el.focus();
+          el.select?.();
+          return true;
+        }
+        return false;
+      }
+
+      async function validateEmailUnique() {
+        const el = document.getElementById("email");
+        const val = el.value.trim();
+        if (adminId && val.toLowerCase() === originalEmail.toLowerCase())
+          return false;
+        if (isValueTaken("email", val, adminId)) {
+          duplicateError = true;
+          
+          const errorTitle = window.translator?.t("notifications.duplicateError", {field: window.translator?.t("adminCreate.form.email") || "Email"}) || "Email already exists";
+          const errorText = window.translator?.t("validation.emailTaken") || "This email is already registered. Please use a different email.";
+          
+          await Swal.fire({
+            icon: "error",
+            title: errorTitle,
+            text: errorText,
+            confirmButtonColor: "#768e3e",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              htmlContainer: "custom-logout-text",
+            },
+          });
+          el.focus();
+          el.select?.();
+          return true;
+        }
+        return false;
+      }
+
+      // ---------- phone mask helpers ----------
+      function onlyDigits(s) {
+        return String(s || "").replace(/\D/g, "");
+      }
+      function maskThaiMobile(v) {
+        const d = onlyDigits(v).slice(0, 10);
+        if (d.length <= 3) return d;
+        if (d.length <= 6) return d.slice(0, 3) + "-" + d.slice(3);
+        return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+      }
+      function unmaskPhone(v) {
+        return onlyDigits(v).slice(0, 10);
+      }
+      function bindPhoneMask() {
+        const tel = document.getElementById("phone_number");
+        if (!tel) return;
+        tel.addEventListener("input", () => {
+          const masked = maskThaiMobile(tel.value);
+          tel.value = masked;
+        });
+        tel.addEventListener("paste", (e) => {
+          e.preventDefault();
+          const text = (e.clipboardData || window.clipboardData).getData(
+            "text"
+          );
+          tel.value = maskThaiMobile(text);
+        });
+        if (tel.value) tel.value = maskThaiMobile(tel.value);
+      }
+
+      // ---------- dirty-state ----------
+      let initialState = null;
+      let dirtyFlag = false;
+      let beforeUnloadHandler = null;
+
+      function getFormState() {
+        return {
+          firstname: document.getElementById("firstname")?.value || "",
+          lastname: document.getElementById("lastname")?.value || "",
+          username: document.getElementById("username")?.value || "",
+          email: document.getElementById("email")?.value || "",
+          gender:
+            document.querySelector("input[name='gender']:checked")?.value || "",
+          hasPassword: Boolean(document.getElementById("password")?.value),
+          phone_number: document.getElementById("phone_number")?.value || "",
+          role: document.getElementById("role")?.value || "",
+        };
+      }
+
+      function isDirty() {
+        if (!initialState) return false;
+        const now = getFormState();
+        return JSON.stringify(now) !== JSON.stringify(initialState);
+      }
+
+      function markDirtyIfChanged() {
+        dirtyFlag = isDirty();
+      }
+
+      function enableBeforeUnload() {
+        if (beforeUnloadHandler) return;
+        beforeUnloadHandler = (e) => {
+          if (dirtyFlag) {
+            e.preventDefault();
+            e.returnValue = "";
+          }
+        };
+        window.addEventListener("beforeunload", beforeUnloadHandler);
+      }
+
+      function disableBeforeUnload() {
+        if (!beforeUnloadHandler) return;
+        window.removeEventListener("beforeunload", beforeUnloadHandler);
+        beforeUnloadHandler = null;
+      }
+
+      // ---------- Back button ----------
+      function handleGoBack() {
+        if (duplicateError) {
+          disableBeforeUnload();
+          return window.history.back();
+        }
+
+        if (!initialState || !isDirty()) {
+          return window.history.back();
+        }
+        
+        const title = window.translator?.t("locationCreate.unsavedChanges") || "Are you sure?";
+        const text = window.translator?.t("locationCreate.unsavedChangesText") || "You have unsaved changes. Do you want to leave this page?";
+        const yesText = window.translator?.t("locationCreate.yesGoBack") || "Yes, go back";
+        const cancelText = window.translator?.t("common.cancel") || "Cancel";
+        
+        Swal.fire({
+          title: title,
+          text: text,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#768e3e",
+          cancelButtonColor: "#aaa",
+          confirmButtonText: yesText,
+          cancelButtonText: cancelText,
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        }).then((result) => {
+          if (result.isConfirmed) {
+            disableBeforeUnload();
+            window.history.back();
+          }
+        });
+      }
+      function confirmGoBack() {
+        handleGoBack();
+      }
+
+      // ---------- Helpers ----------
+      function getRadio(name) {
+        const el = document.querySelector(`input[name="${name}"]:checked`);
+        return el ? el.value : "";
+      }
+      function setRadio(name, value) {
+        const el = document.querySelector(
+          `input[name="${name}"][value="${value}"]`
+        );
+        if (el) el.checked = true;
+      }
+
+      // ⭐ ฟังก์ชันอัปเดทข้อความ UI
+      function updateUITexts() {
+        if (!window.translator) return;
+        
+        // อัปเดท DOM elements
+        window.translator.updateDOM();
+        
+        // อัปเดท form title และปุ่ม submit ตาม mode
+        if (adminId) {
+          document.getElementById("formTitle").textContent = window.translator.t("management.editAdmin") || "EDIT ACCOUNT";
+          document.getElementById("submitBtn").textContent = window.translator.t("common.update") || "SAVE CHANGES";
+        } else {
+          document.getElementById("formTitle").textContent = window.translator.t("adminCreate.title") || "CREATE ACCOUNT";
+          document.getElementById("submitBtn").textContent = window.translator.t("adminCreate.title") || "CREATE ACCOUNT";
+        }
+      }
+
+      // ---------- Edit Mode ----------
+      async function loadForEdit(id) {
+        try {
+          const res = await fetch(`${API_BASE}/admins/${id}`, {
+            headers: {
+              ...getAuthHeaders(),
+              "Content-Type": "application/json",
+            },
+          });
+
+          if (!res.ok) throw new Error("Failed to load admin");
+          const a = await res.json();
+
+          updateUITexts();
+
+          document.getElementById("firstname").value = a.firstname || "";
+          document.getElementById("lastname").value = a.lastname || "";
+          document.getElementById("username").value = a.username || "";
+          document.getElementById("email").value = a.email || "";
+          document.getElementById("phone_number").value = maskThaiMobile(
+            a.phone_number || ""
+          );
+          document.getElementById("role").value = a.role || "";
+
+          if (a.gender) setRadio("gender", a.gender);
+
+          originalUsername = a.username || "";
+          originalEmail = a.email || "";
+
+          const pw = document.getElementById("password");
+          pw.required = false;
+          pw.value = "";
+          const placeholderText = window.translator?.t("adminCreate.form.newPasswordPlaceholder") || "Enter new password";
+          pw.placeholder = placeholderText;
+        } catch (err) {
+          console.error(err);
+          const errorTitle = window.translator?.t("common.error") || "Error";
+          const errorText = window.translator?.t("notifications.loadError") || "Could not load admin data.";
+          Swal.fire(errorTitle, errorText, "error");
+        }
+      }
+
+      // ---------- Submit ----------
+      async function onSubmit(e) {
+        e.preventDefault();
+
+        const isEdit = Boolean(adminId);
+
+        const maskedPhone = document
+          .getElementById("phone_number")
+          .value.trim();
+        const rawPhone = maskedPhone.replace(/\D/g, "");
+
+        const data = {
+          firstname: document.getElementById("firstname").value.trim(),
+          lastname: document.getElementById("lastname").value.trim(),
+          username: document.getElementById("username").value.trim(),
+          email: document.getElementById("email").value.trim(),
+          gender:
+            document.querySelector("input[name='gender']:checked")?.value || "",
+          password: document.getElementById("password").value,
+          phone_number: rawPhone,
+          role: document.getElementById("role").value,
+        };
+
+        if (
+          !data.firstname ||
+          !data.lastname ||
+          !data.username ||
+          !data.gender ||
+          !data.email ||
+          (!isEdit && !data.password) ||
+          !data.role
+        ) {
+          const title = window.translator?.t("common.warning") || "Incomplete form";
+          const text = window.translator?.t("validation.requiredField") || "Please fill in all required fields.";
+          
+          return Swal.fire({
+            icon: "warning",
+            title: title,
+            text: text,
+            confirmButtonColor: "#768e3e",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              htmlContainer: "custom-logout-text",
+            },
+          });
+        }
+
+        if (
+          (!isEdit && data.password.length < 6) ||
+          (isEdit && data.password && data.password.length < 6)
+        ) {
+          const title = window.translator?.t("common.warning") || "Weak password";
+          const text = window.translator?.t("validation.passwordTooShort") || "Password must be at least 6 characters.";
+          
+          return Swal.fire({
+            icon: "warning",
+            title: title,
+            text: text,
+            confirmButtonColor: "#768e3e",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              cancelButton: "custom-logout-cancel",
+              htmlContainer: "custom-logout-text",
+            },
+          });
+        }
+
+        if (rawPhone.length !== 10) {
+          const title = window.translator?.t("common.warning") || "Invalid phone number";
+          const text = window.translator?.t("validation.invalidPhone") || "Phone number must be 10 digits (e.g., 099-999-9999).";
+          
+          return Swal.fire({
+            icon: "warning",
+            title: title,
+            text: text,
+            confirmButtonColor: "#768e3e",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              htmlContainer: "custom-logout-text",
+            },
+          });
+        }
+
+        if (await validateUsernameUnique()) return;
+        if (await validateEmailUnique()) return;
+
+        const confirmTitle = isEdit 
+          ? (window.translator?.t("locationCreate.confirmUpdate") || "Confirm update?")
+          : (window.translator?.t("locationCreate.confirmCreate") || "Confirm create?");
+        const confirmText = isEdit
+          ? (window.translator?.t("management.confirmUpdateText") || "Are you sure you want to update this account?")
+          : (window.translator?.t("management.confirmCreateText") || "Are you sure you want to create this account?");
+        const yesText = isEdit
+          ? (window.translator?.t("common.update") || "Yes, update")
+          : (window.translator?.t("common.create") || "Yes, create");
+        const cancelText = window.translator?.t("common.cancel") || "Cancel";
+
+        const { isConfirmed } = await Swal.fire({
+          icon: "question",
+          title: confirmTitle,
+          text: confirmText,
+          showCancelButton: true,
+          confirmButtonText: yesText,
+          cancelButtonText: cancelText,
+          confirmButtonColor: "#768e3e",
+          cancelButtonColor: "#aaa",
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        });
+        if (!isConfirmed) return;
+
+        try {
+          const url = isEdit
+            ? `${API_BASE}/admins/${adminId}`
+            : `${API_BASE}/admins`;
+          const method = isEdit ? "PATCH" : "POST";
+
+          const res = await fetch(url, {
+            method,
+            headers: {
+              ...getAuthHeaders(),
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(data),
+          });
+
+          if (!res.ok) {
+            const errJson = await res.json().catch(() => ({}));
+            const rawMsg =
+              errJson && errJson.message ? String(errJson.message) : "";
+            const msg = rawMsg.toLowerCase();
+
+            if (res.status === 409) {
+              if (msg.includes("email")) {
+                const el = document.getElementById("email");
+                const errorTitle = window.translator?.t("notifications.duplicateError", {field: window.translator?.t("adminCreate.form.email") || "Email"}) || "Email already exists";
+                const errorText = window.translator?.t("validation.emailTaken") || "This email is already registered. Please use a different email.";
+                
+                await Swal.fire({
+                  icon: "error",
+                  title: errorTitle,
+                  text: errorText,
+                  confirmButtonColor: "#768e3e",
+                  customClass: {
+                    popup: "custom-logout-popup",
+                    title: "custom-logout-title",
+                    confirmButton: "custom-logout-confirm",
+                    htmlContainer: "custom-logout-text",
+                  },
+                });
+                el?.focus();
+                el?.select?.();
+                return;
+              }
+              if (msg.includes("username") || msg.includes("user name")) {
+                const el = document.getElementById("username");
+                const errorTitle = window.translator?.t("notifications.duplicateError", {field: window.translator?.t("adminCreate.form.username") || "Username"}) || "Username already exists";
+                const errorText = window.translator?.t("validation.usernameTaken") || "This username is already taken. Please choose another.";
+                
+                await Swal.fire({
+                  icon: "error",
+                  title: errorTitle,
+                  text: errorText,
+                  confirmButtonColor: "#768e3e",
+                  customClass: {
+                    popup: "custom-logout-popup",
+                    title: "custom-logout-title",
+                    confirmButton: "custom-logout-confirm",
+                    htmlContainer: "custom-logout-text",
+                  },
+                });
+                el?.focus();
+                el?.select?.();
+                return;
+              }
+              
+              const errorTitle = window.translator?.t("common.error") || "Duplicate value";
+              const errorText = window.translator?.t("validation.duplicateValue") || "Username or email already exists.";
+              
+              await Swal.fire({
+                icon: "error",
+                title: errorTitle,
+                text: errorText,
+                confirmButtonColor: "#768e3e",
+                customClass: {
+                  popup: "custom-logout-popup",
+                  title: "custom-logout-title",
+                  confirmButton: "custom-logout-confirm",
+                  htmlContainer: "custom-logout-text",
+                },
+              });
+              return;
+            }
+
+            throw new Error(rawMsg || "Failed to save admin");
+          }
+
+          const successTitle = window.translator?.t("common.success") || (isEdit ? "Account updated" : "Account created");
+          const successText = isEdit
+            ? (window.translator?.t("adminCreate.updateSuccess") || "The account has been updated successfully.")
+            : (window.translator?.t("adminCreate.success") || "The account has been created successfully.");
+
+          await Swal.fire({
+            icon: "success",
+            title: successTitle,
+            text: successText,
+            confirmButtonColor: "#768e3e",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              cancelButton: "custom-logout-cancel",
+              htmlContainer: "custom-logout-text",
+            },
+          });
+
+          disableBeforeUnload();
+          dirtyFlag = false;
+          window.location.href = "management.html";
+        } catch (err) {
+          console.error("Save admin error:", err);
+          
+          const errorTitle = window.translator?.t("common.error") || "Error";
+          const errorText = err.message || (window.translator?.t("adminCreate.error") || "Server error");
+          
+          await Swal.fire({
+            icon: "error",
+            title: errorTitle,
+            text: errorText,
+            confirmButtonColor: "#768e3e",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              cancelButton: "custom-logout-cancel",
+              htmlContainer: "custom-logout-text",
+            },
+          });
+        }
+      }
+
+      // ---------- DOMContentLoaded ----------
+      document.addEventListener("DOMContentLoaded", async () => {
+        /* ===========================
+         1) โหลด HEADER
+        ============================*/
+        const html = await fetch("../../components/header/header.html")
+          .then((r) => r.text())
+          .catch(() => "");
+
+        if (html) {
+          document.getElementById("header").innerHTML = html;
+        }
+
+        // รอ header.js ทำงานเสร็จ
+        await new Promise((resolve) => setTimeout(resolve, 150));
+
+        if (typeof window.initializeHeaderAfterLoad === "function") {
+          console.log("📌 Calling initializeHeaderAfterLoad...");
+          await window.initializeHeaderAfterLoad();
+        } else {
+          console.warn(
+            "⚠️ initializeHeaderAfterLoad not found, trying manual init"
+          );
+          if (typeof initializeHeaderUser === "function")
+            initializeHeaderUser();
+          if (typeof checkLogin === "function") checkLogin();
+          if (typeof renderHeaderByRole === "function") renderHeaderByRole();
+          if (typeof checkRoleAndNav === "function") checkRoleAndNav();
+        }
+
+        /* ===========================
+         ⭐ 2) รอให้ translator พร้อม
+        ============================*/
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+            console.log("✅ Translator ready in admin-create page");
+
+            // อัปเดท DOM elements ครั้งแรก
+            window.translator.updateDOM();
+
+            // Subscribe เพื่อฟังการเปลี่ยนภาษา
+            window.translator.subscribe((lang) => {
+              console.log("🌐 Language changed in admin-create page:", lang);
+              updateUITexts();
+            });
+          } catch (err) {
+            console.warn("⚠️ Translator not ready:", err);
+          }
+        }
+
+        /* ===========================
+         3) โหลด HTML ของ Feedback Modal
+        ============================*/
+        const fbHtml = await fetch(
+          "/frontend/admin/components/feedback/fb-comment.html"
+        )
+          .then((r) => r.text())
+          .catch(() => "");
+
+        if (fbHtml) {
+          document.getElementById("feedback-modal-container").innerHTML =
+            fbHtml;
+        }
+
+        /* ===========================
+         ⭐ 4) โหลด JS ของ Feedback Modal
+        ============================*/
+        const script = document.createElement("script");
+        script.src = "/frontend/admin/components/feedback/fb-comment.js";
+
+        script.onload = () => {
+          console.log("🔥 Feedback Modal Ready — INIT NOW");
+
+          if (typeof initFeedbackModal === "function") {
+            initFeedbackModal();
+          }
+        };
+
+        document.body.appendChild(script);
+
+        // bind phone mask
+        bindPhoneMask();
+
+        // โหลดรายการทั้งหมดไว้ก่อนเพื่อเช็คซ้ำ
+        await loadExistingAdmins();
+
+        if (adminId) {
+          await loadForEdit(adminId);
+        } else {
+          // สำหรับ create mode ให้อัปเดทข้อความ
+          updateUITexts();
+        }
+
+        // snapshot state เริ่มต้น
+        initialState = getFormState();
+        dirtyFlag = false;
+        enableBeforeUnload();
+
+        // track input changes
+        ["change", "input"].forEach((evt) => {
+          document
+            .querySelectorAll("#adminForm input, #adminForm select")
+            .forEach((el) => el.addEventListener(evt, markDirtyIfChanged));
+        });
+
+        // เคลียร์สถานะ duplicate เมื่อผู้ใช้แก้ค่าช่องที่ซ้ำ
+        document.getElementById("username").addEventListener("input", () => {
+          duplicateError = false;
+        });
+        document.getElementById("email").addEventListener("input", () => {
+          duplicateError = false;
+        });
+        document
+          .getElementById("adminForm")
+          .addEventListener("submit", onSubmit);
+      });
+    </script>
+  </body>
+</html>

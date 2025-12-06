@@ -1,0 +1,77 @@
+<link rel="stylesheet" href="/frontend/user/card-map/card-animal.css" />
+
+<body>
+  <div class="form-wrapper">
+    <div class="animal-form">
+      <!-- ✅ Image -->
+      <div class="image-upload">
+        <img
+          id="animalImage"
+          src="http://127.0.0.1:8000/image/no-image.png"
+          alt="Animal Image"
+        />
+
+        <!-- ✅ ปุ่ม back -->
+        <button type="button" class="btn-close">
+          <img
+            src="http://127.0.0.1:8000/image/back-icon.png"
+            alt="Back"
+            class="back-icon"
+          />
+        </button>
+      </div>
+
+      <!-- ✅ Info -->
+      <div class="info-section">
+        <div class="name-block input-with-icon">
+          <img
+            id="speciesSelectedIcon"
+            class="species-icon"
+            src="http://127.0.0.1:8000/icon_animal/paw-icon.svg"
+            alt="icon"
+          />
+          <div id="animalName" class="animal-name">Animal name</div>
+        </div>
+
+        <div id="animalTitle" class="animal-title">Scientific name</div>
+
+        <!-- Location Section -->
+        <div class="location-wrapper">
+          <button class="location-button" id="goToMapBtn">
+            <img
+              src="http://127.0.0.1:8000/image/location-icon.png"
+              alt="Go to Map"
+            />
+            <span data-translate="go_to_map">Go to Map</span>
+          </button>
+        </div>
+
+        <div class="description">
+          <label data-translate="description">Description</label>
+          <p id="animalDesc" class="animal-description">
+            Description goes here...
+          </p>
+        </div>
+      </div>
+
+      <!-- ✅ Action Buttons -->
+      <div class="nav-wrapper">
+        <div class="nav-container">
+          <button class="btn-prev btn-white">
+            <span>←</span>
+          </button>
+
+          <div class="nav-counter">
+            <span id="navIndex">1</span>
+            <span data-translate="of">of</span>
+            <span id="navTotal">5</span>
+          </div>
+
+          <button class="btn-next btn-green">
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>

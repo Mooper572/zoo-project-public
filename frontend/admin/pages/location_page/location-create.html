@@ -1,0 +1,70 @@
+<link rel="stylesheet" href="location-create.css" />
+
+<!-- fragment: location-create.html -->
+<div class="modal-backdrop" id="locationModalBackdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="select-wrap">
+        <select id="modalCategory">
+          <option value="" selected disabled data-i18n="locations.selectCategory">Select your category</option>
+        </select>
+        <span class="chev">▾</span>
+      </div>
+      <button class="species-button" id="openSpeciesBtn" data-i18n="modals.selectSpecies">Select species</button>
+      <button class="modal-close" id="closeModalBtn" aria-label="Close">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-row">
+        <label class="avatar-uploader">
+          <input id="modalImage" type="file" accept="image/*" />
+          <div class="avatar-plus">＋</div>
+          <img id="imagePreview" />
+        </label>
+
+        <div class="stack" style="width: 100%">
+          <label id="createLocationTitle">
+            <span data-i18n="locationCreate.title">Create Location</span> <img id="categoryIconPreview" />
+          </label>
+          <input id="modalName" class="text-input" type="text" data-i18n-placeholder="locationCreate.form.namePlaceholder" placeholder="Location" />
+          <div style="height: 10px"></div>
+          <input id="modalTitle" class="text-input" type="text" data-i18n-placeholder="locationCreate.form.descriptionPlaceholder" placeholder="Title" />
+          <input type="hidden" id="species_id" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="stack">
+        <label data-i18n="locations.coordinates">Location</label>
+        <div class="grid-2">
+          <div class="inline">
+            <small data-i18n="locationCreate.form.latitude">Lat.</small>
+            <input id="modalLat" class="pill-input" type="text" inputmode="decimal" data-i18n-placeholder="locationCreate.form.coordinatesPlaceholder" placeholder="Enter your coordinates" />
+          </div>
+          <div class="inline">
+            <small data-i18n="locationCreate.form.longitude">Long.</small>
+            <input id="modalLng" class="pill-input" type="text" inputmode="decimal" data-i18n-placeholder="locationCreate.form.coordinatesPlaceholder" placeholder="Enter your coordinates" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-primary" id="createLocationBtn" type="button" data-i18n="common.create">Create</button>
+    </div>
+  </div>
+</div>
+
+<div id="speciesModal">
+  <div class="species-modal-content">
+    <h3 data-i18n="modals.selectSpecies">Select a species</h3>
+    <label for="speciesCatDropdown" data-i18n="modals.selectCategory">Select category:</label>
+    <select id="speciesCatDropdown"></select>
+
+    <label for="speciesDropdown" data-i18n="modals.chooseSpecies">Select species:</label>
+    <select id="speciesDropdown" disabled></select>
+
+    <button id="speciesCloseBtn" type="button" data-i18n="modals.close">Close</button>
+  </div>
+</div>

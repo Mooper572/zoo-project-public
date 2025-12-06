@@ -1,0 +1,176 @@
+/* ========== RESET & BASE ========== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  background: #f5f5f5;
+  color: #333;
+  overflow-x: hidden;
+}
+
+/* ========== MAIN CONTENT ========== */
+#main-content {
+  margin-top: 95px;
+  margin-bottom: 113px;
+}
+
+/* ซ่อน Latest News title */
+.section-title {
+  display: none;
+}
+
+/* ========== NEWS CONTAINER ========== */
+#news-container {
+  display: block; /* ✅ ป้องกัน flex context ทำให้ clamp ใช้ได้ */
+  padding: 0;
+  background: #f5f5f5;
+}
+
+/* ========== NEWS CARD ========== */
+.news-card {
+  width: 100%;
+  border: none;
+  background: #fff;
+  border-radius: 0;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 15px; /* ✅ ระยะห่างระหว่างการ์ด */
+}
+
+/* ✅ กล่องรูปแบบ admin */
+.image-wrapper-outer {
+  padding: 15px 15px 0;
+  background: #fff;
+}
+
+.image-wrapper-inner {
+  width: 100%;
+  height: 180px;
+  border: 1px solid #d3d1d1;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 0 auto;
+}
+
+.image-wrapper-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* ✅ ตัวเนื้อหา */
+.card-body {
+  padding: 15px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex-grow: 1;
+}
+
+/* ชื่อข่าว */
+.card-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+/* รายละเอียดข่าว: แสดง 3 บรรทัดและต่อท้ายด้วย … */
+.card-description {
+  font-size: 13px;
+  color: #555;
+  line-height: 1.4;
+  margin-bottom: 15px;
+  width: 100%;
+
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-word;
+
+  /* ✅ ช่วยให้ browser ตัดบรรทัดได้สวยและมี … เหมือนในหน้า news */
+  max-height: calc(1.4em * 3);
+  min-height: calc(1.4em * 3);
+}
+
+/* ปุ่ม See Detail */
+.card-actions {
+  text-align: left;
+}
+
+.see-detail-button {
+  padding: 8px 22px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #768e3e;
+  background: transparent;
+  border: 2px solid #768e3e;
+  border-radius: 25px;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.see-detail-button:hover {
+  background: #768e3e;
+  color: #fff;
+}
+
+#side-panel {
+  position: fixed;
+  top: 75px;              /* เว้น header */
+  bottom: 90px;          /* เว้น navbar */
+  right: 0;
+  width: 100%;
+  height: auto;           /* ใช้ top+bottom แทน */
+  background: #fff;
+  z-index: 999;
+  transform: translateX(100%);
+  transition: 0.35s ease;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.35) transparent;
+}
+
+/* ✅ Scrollbar ที่กว้างขึ้นจริง (ใช้ border แทน width ล้วน) */
+#side-panel::-webkit-scrollbar {
+  width: 16px; /* ไม่ต้องถึง 30px Chrome จะ limit เอง */
+}
+
+#side-panel::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 10px;           
+  border: 4px solid transparent; 
+  background-clip: content-box;  
+  transition: background 0.3s ease;
+}
+#side-panel::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* ✅ ตอนเปิด */
+#side-panel.open {
+  transform: translateX(0);
+}
+
+/* ✅ มือถือ */
+@media (max-width: 768px) {
+  #side-panel {
+    top: 75px;
+    height: calc(100vh - 100px - 71px);
+  }
+}

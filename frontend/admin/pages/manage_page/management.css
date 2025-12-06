@@ -1,0 +1,364 @@
+/* RESET & BASE */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  color: #333;
+}
+
+/* PAGE TITLE */
+.page-title {
+  position: relative;
+  text-align: center;
+  padding: 30px 0;
+  height: 50px;
+  flex-shrink: 0;
+}
+
+.page-title h2 {
+  font-size: 24px;
+  font-weight: 500;
+  color: #333;
+  line-height: 1;
+  margin: 0;
+}
+
+/* ADD BUTTON */
+.add-button {
+  position: absolute;
+  right: 40px;
+  top: 60%;
+  transform: translateY(-50%);
+  font-size: 30px;
+  font-weight: 400;
+  color: #333;
+  background-color: transparent;
+  border: 2px solid #555;
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s ease;
+}
+
+.add-button:hover {
+  background-color: #eee;
+}
+
+/* MAIN */
+main {
+  height: calc(100vh - 130px);
+  overflow: hidden;
+  display: flex;
+}
+
+/* SIDEBAR */
+aside {
+  width: 240px;
+  padding: 20px;
+  border-right: 1px solid #d3d1d1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: hidden;
+}
+
+.filter-section h4 {
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.filter-section label {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.filter-section input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #768e3e;
+}
+
+.all-option span {
+  font-weight: 500;
+  color: #768e3e;
+}
+
+hr {
+  border: none;
+  border-bottom: 1px solid #d3d1d1;
+}
+
+/* SEARCH */
+.custom-search-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.custom-search-box {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  width: 250px;
+  background-color: #fff;
+  border: 1px solid #d3d1d1;
+  border-radius: 999px;
+}
+
+.custom-search-img {
+  width: 16px;
+  height: 16px;
+  margin-right: 10px;
+  object-fit: contain;
+  opacity: 0.6;
+}
+
+.custom-search-input {
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: #666;
+  width: 100%;
+  background-color: transparent;
+}
+
+/* ADMIN TABLE */
+.admin-table-wrapper {
+  flex: 1;
+  padding: 15px;
+  overflow: auto;
+  margin: 7px 10px;
+}
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #d3d1d1;
+  min-width: 900px;
+  
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 12px 25px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+
+  vertical-align: middle; /* ✅ เปลี่ยนจาก top → middle */
+}
+
+.admin-table th {
+  background: #fafafa;
+  border-bottom: 1px solid #d3d1d1;
+  font-weight: 400;
+  font-size: 15px;
+  color: #333;
+}
+.admin-table tr:hover td {
+  background: #fcfcfc;
+}
+
+/* กันกรอบตารางดันเลย์เอาต์: ให้คอลัมน์ action แคบและไม่ยืด */
+.admin-table .actions-cell {
+  width: 64px;
+  white-space: nowrap;
+}
+
+/* ช่วยไม่ให้ส่วน content ดัน aside: ให้ container ยอมเล็กลงได้ */
+main > section,
+.admin-table-wrapper {
+  min-width: 0;
+}
+
+/* ROLE PILL */
+.role-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #f4f6f8;
+  color: #333;
+  border: 1px solid #e8ecef;
+}
+
+/* ACTION BUTTONS */
+.actions-cell {
+  text-align: center;
+  width: 88px;
+}
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5e5e5;
+  background: #fff;
+  cursor: pointer;
+  margin: 0 4px;
+  transition: background 0.2s;
+}
+.icon-btn:hover {
+  background: #f7f7f7;
+  
+}
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* TEXT HELPERS */
+.muted {
+  color: #8d949a;
+}
+
+/* SWEET ALERT POPUP */
+.custom-logout-popup {
+  width: 390px !important;
+  font-size: 15px;
+  padding: 25px;
+  border-radius: 20px;
+  font-family: "Poppins", sans-serif;
+}
+.custom-logout-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+.custom-logout-text {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+.custom-logout-confirm,
+.custom-logout-cancel {
+  padding: 8px 20px !important;
+  font-size: 14px !important;
+  border-radius: 8px !important;
+}
+
+
+/* กัน pill ไม่ตัดคำ */
+.role-pill {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
+.admin-table th:nth-child(1),
+.admin-table td:nth-child(1) {
+  min-width: 70px;    
+}
+
+.admin-table th:nth-child(2),
+.admin-table td:nth-child(2) {
+  min-width: 160px;    
+}
+
+.admin-table th:nth-child(3),
+.admin-table td:nth-child(3) {
+  min-width: 160px;    
+}
+
+.admin-table th:nth-child(4),
+.admin-table td:nth-child(4) {
+  min-width: 160px;    
+}
+
+.admin-table th:nth-child(5),
+.admin-table td:nth-child(5) {
+  min-width: 160px;    
+}
+
+.admin-table th:nth-child(6),
+.admin-table td:nth-child(6) {      
+  min-width: 160px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+.admin-table th:nth-child(8),
+.admin-table td:nth-child(8) {
+  min-width: 120px;    
+}
+
+.admin-table th:nth-child(9),
+.admin-table td:nth-child(9) {
+  min-width: 140px;    
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    transition: color 0.2s ease, transform 0.2s ease;
+    border: 1px solid #333;
+  }
+
+  .icon-btn:hover {
+    transform: scale(1.2);
+    border: none;
+  }
+
+  /* Hover สีสำหรับปุ่ม Edit */
+  .edit-btn:hover {
+    color: white;
+    background-color: #758E3A;
+  }
+
+  /* Hover สีสำหรับปุ่ม Delete */
+  .delete-btn:hover {
+    color: white;
+    background-color: #EF5959;
+  }
+
+  .swal-success-popup {
+  width: 390px !important;
+  font-size: 15px;
+  padding: 25px;
+  border-radius: 20px;
+  font-family: "Poppins", sans-serif;
+}
+
+.swal-success-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.swal-success-text {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.swal-success-button {
+  background-color: #768e3e !important;
+  color: #fff !important;
+  padding: 8px 20px !important;
+  font-size: 14px !important;
+  border-radius: 8px !important;
+  font-family: "Poppins", sans-serif;
+}
+
+.swal-success-button:hover {
+  background-color: #5e732f !important;
+}

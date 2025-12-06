@@ -1,0 +1,52 @@
+<link rel="stylesheet" href="/frontend/admin/components/card/card-animal.css" />
+
+<body>
+  <!-- Wrapper -->
+  <div class="form-wrapper">
+    <div class="animal-form" style="width:410px;max-height:90vh;overflow-y:auto;">
+      <!-- Image Upload -->
+      <div class="image-upload">
+        <img id="animalImage" src="/image/no-image.png" alt="Animal Image" />
+        <button type="button" class="btn-close">×</button>
+      </div>
+
+      <!-- Info Section -->
+      <div class="info-section">
+        <!-- Name -->
+        <div class="name-block input-with-icon">
+          <img
+            id="speciesSelectedIcon"
+            class="species-icon"
+            src="/icon_animal/paw-icon.svg"
+            alt="icon"
+          />
+          <div id="animalName" class="animal-name">Animal name</div>
+        </div>
+
+        <!-- Title -->
+        <div id="animalTitle" class="animal-title">Scientific name</div>
+
+        <!-- Location -->
+        <div class="location-wrapper">
+          <div class="location-button">
+            <img src="/image/location-icon.png" alt="Choose location" />
+            <div id="animalLocation">Selected: Unknown</div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="description">
+          <!-- ✅ เพิ่ม data-i18n สำหรับ label -->
+          <label data-i18n="locations.description">Description</label>
+          <p id="animalDesc" class="animal-description">Description goes here...</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons">
+        <button type="button" class="btn-prev">←</button>
+        <button type="button" class="btn-next">→</button>
+      </div>
+    </div>
+  </div>
+</body>

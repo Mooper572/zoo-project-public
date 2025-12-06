@@ -1,0 +1,92 @@
+<link rel="stylesheet" href="/frontend/user/card-map/card-event.css" />
+
+<body>
+  <!-- Wrapper -->
+  <div class="form-wrapper">
+    <div class="event-form">
+      <!-- ✅ Image Upload -->
+      <div class="image-upload">
+        <img
+          id="eventImage"
+          src="http://127.0.0.1:8000/image/no-image.png"
+          alt="Event Image"
+        />
+
+        <!-- ✅ ปุ่ม Back -->
+        <button type="button" class="btn-close">
+          <img
+            src="http://127.0.0.1:8000/image/back-icon.png"
+            alt="Back"
+            class="back-icon"
+          />
+        </button>
+
+        <!-- ✅ Date Badge -->
+        <div id="dateBadge" class="date-badge">Date</div>
+      </div>
+
+      <!-- ✅ Info Section -->
+      <div class="info-section">
+        <!-- Name -->
+        <div class="name-block">
+          <div class="star">★</div>
+          <div id="eventName" class="event-name">Event name</div>
+        </div>
+
+        <!-- Title -->
+        <div id="eventTitle" class="event-title">Event subtitle</div>
+
+        <!-- Location Section -->
+        <div class="location-wrapper">
+          <button class="location-button" id="goToMapBtn">
+            <img
+              src="http://127.0.0.1:8000/image/location-icon.png"
+              alt="Go to Map"
+            />
+            <span data-translate="go_to_map">Go to Map</span>
+          </button>
+        </div>
+
+        <!-- ✅ Time Slots -->
+        <div class="time-wrapper">
+          <label class="time-label" data-translate="hours">Hours</label>
+          <div id="timeSlotsContainer">
+            <!-- รอบเวลาจะถูกเพิ่มที่นี่โดย JavaScript -->
+            <div class="time-section">
+              <span>07:30 PM</span>
+              <span data-translate="to">to</span>
+              <span>10:30 PM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ✅ Description -->
+        <div class="description">
+          <label data-translate="description">Description</label>
+          <p id="eventDesc" class="event-description">
+            Description goes here...
+          </p>
+        </div>
+      </div>
+
+      <!-- ✅ Action Buttons -->
+      <div class="nav-wrapper">
+        <div class="nav-container">
+          <button class="btn-prev btn-white">
+            <span>←</span>
+          </button>
+
+          <div class="nav-counter">
+            <span id="navIndex">1</span>
+            <span data-translate="of">of</span>
+            <span id="navTotal">5</span>
+          </div>
+
+          <button class="btn-next btn-green">
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>

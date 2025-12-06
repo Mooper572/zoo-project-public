@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khon Kaen Zoo - Events</title>
+
+    <!-- ✅ CSS -->
+    <link rel="stylesheet" href="events.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+
+    <!-- ✅ Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="/frontend/admin/translator/translator.js"></script>
+    <script src="/frontend/admin/components/auth/auth.js"></script>
+    <script src="/frontend/admin/components/header/header.js" defer></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  </head>
+  <body>
+    <!-- ✅ Header -->
+    <div id="header"></div>
+
+    <!-- ⭐ ADD FB MODAL CONTAINER -->
+    <div id="feedback-modal-container"></div>
+
+    <!-- ✅ Page Title and Add Button -->
+    <div class="page-title">
+      <h2 data-i18n="events.title">Events</h2>
+      <button class="add-button" onclick="location.href='events-create.html'">
+        +
+      </button>
+    </div>
+
+    <!-- ✅ Main Layout -->
+    <main>
+      <!-- Sidebar -->
+      <aside>
+        <div class="custom-search-wrapper">
+          <div class="custom-search-box">
+            <img
+              src="../../../public/image/search-icon.png"
+              alt="Search"
+              class="custom-search-img"
+            />
+            <input
+              type="text"
+              class="custom-search-input"
+              id="searchInput"
+              data-i18n-placeholder="events.searchEvents"
+              placeholder="Find events, more..."
+            />
+          </div>
+        </div>
+
+        <div class="filter-section all-option">
+          <label>
+            <input type="checkbox" id="filter-all" checked />
+            <span data-i18n="locations.all">All</span>
+          </label>
+        </div>
+
+        <hr />
+
+        <div class="filter-section">
+          <h4 data-i18n="common.filter">Filter</h4>
+          <label>
+            <input type="checkbox" id="filter-no-location" />
+            <span data-i18n="modals.noLocationYet">No Location</span>
+          </label>
+        </div>
+
+        <hr />
+
+        <div class="filter-section">
+          <h4 data-i18n="news.category">Category</h4>
+          <label>
+            <input type="checkbox" class="filter-category" value="Festivals" />
+            <span data-i18n="events.festivals">Festivals</span>
+          </label>
+          <label>
+            <input type="checkbox" class="filter-category" value="Animals" />
+            <span data-i18n="events.animals">Animals</span>
+          </label>
+        </div>
+      </aside>
+
+      <!-- Events Container -->
+      <section id="event-container"></section>
+    </main>
+
+    <!-- ✅ Auth Helper -->
+    <script src="../../components/auth/auth.js" defer></script>
+
+    <script>
+      // ✅ CONFIG
+      const API_BASE = "http://localhost:8000/api";
+      let allEvents = [];
+      let eventContainer,
+        searchInput,
+        filterAll,
+        filterNoLocation,
+        filterCategories;
+      const role = sessionStorage.getItem("role");
+
+      // ✅ INITIAL LOAD
+      document.addEventListener("DOMContentLoaded", async () => {
+        // ✅ ตรวจ token ก่อนโหลดหน้า
+        checkLogin();
+
+        /* ===========================
+     1) โหลด Header
+  ============================*/
+        try {
+          const html = await fetch("../../components/header/header.html").then(
+            (r) => r.text()
+          );
+          document.getElementById("header").innerHTML = html;
+
+          // ⭐ รอให้ DOM update
+          await new Promise((resolve) => setTimeout(resolve, 100));
+
+          // ⭐ เรียกใช้ initializeHeaderAfterLoad
+          if (typeof window.initializeHeaderAfterLoad === "function") {
+            console.log(
+              "📌 Calling initializeHeaderAfterLoad from events.html"
+            );
+            await window.initializeHeaderAfterLoad();
+          } else {
+            console.warn("⚠️ Fallback to manual init");
+            if (window.initializeHeaderUser) initializeHeaderUser();
+            if (window.renderHeaderByRole) renderHeaderByRole();
+            if (window.checkRoleAndNav) checkRoleAndNav();
+          }
+        } catch (err) {
+          console.warn("Header load failed:", err);
+        }
+
+        /* ===========================
+     ⭐ 2) รอให้ translator พร้อม
+  ============================*/
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+            console.log("✅ Translator ready in events page");
+
+            // อัปเดท DOM elements ครั้งแรก
+            window.translator.updateDOM();
+
+            // Subscribe เพื่อฟังการเปลี่ยนภาษา
+            window.translator.subscribe((lang) => {
+              console.log("🌐 Language changed in events page:", lang);
+              updateUITexts();
+            });
+          } catch (err) {
+            console.warn("⚠️ Translator not ready:", err);
+          }
+        }
+
+        /* ===========================
+     3) โหลด Feedback Modal HTML
+  ============================*/
+        const fbHtml = await fetch(
+          "/frontend/admin/components/feedback/fb-comment.html"
+        )
+          .then((r) => r.text())
+          .catch(() => "");
+
+        if (fbHtml) {
+          document.getElementById("feedback-modal-container").innerHTML =
+            fbHtml;
+        }
+
+        /* ===========================
+     4) โหลด Feedback Modal JS
+  ============================*/
+        const fbScript = document.createElement("script");
+        fbScript.src = "/frontend/admin/components/feedback/fb-comment.js";
+        fbScript.onload = () => {
+          console.log("🔥 Feedback Modal Ready — INIT NOW");
+          if (typeof initFeedbackModal === "function") {
+            initFeedbackModal();
+          }
+        };
+        document.body.appendChild(fbScript);
+
+        /* ===========================
+     5) DOM elements
+  ============================*/
+        eventContainer = document.getElementById("event-container");
+        searchInput = document.getElementById("searchInput");
+        filterAll = document.getElementById("filter-all");
+        filterNoLocation = document.getElementById("filter-no-location");
+        filterCategories = document.querySelectorAll(".filter-category");
+
+        // ✅ ซ่อนปุ่ม + ถ้า role ไม่ใช่ event/super
+        const addBtn = document.querySelector(".add-button");
+        if (role !== "EVENT_ADMIN" && role !== "SUPER_ADMIN") {
+          if (addBtn) addBtn.style.display = "none";
+        }
+
+        /* ===========================
+     6) ติด event filters
+  ============================*/
+        searchInput.addEventListener("input", filterAndRender);
+
+        filterAll.addEventListener("change", () => {
+          if (filterAll.checked) {
+            filterCategories.forEach((cb) => (cb.checked = false));
+            filterNoLocation.checked = false;
+          }
+          filterAndRender();
+        });
+
+        filterNoLocation.addEventListener("change", () => {
+          if (filterNoLocation.checked) {
+            filterAll.checked = false;
+          }
+          filterAndRender();
+        });
+
+        filterCategories.forEach((cb) =>
+          cb.addEventListener("change", () => {
+            if (cb.checked) {
+              filterAll.checked = false;
+            }
+            filterAndRender();
+          })
+        );
+
+        /* ===========================
+     7) โหลดข้อมูล
+  ============================*/
+        await loadEvents();
+      });
+
+      // ⭐ ฟังก์ชันอัปเดทข้อความ UI
+      function updateUITexts() {
+        if (!window.translator) return;
+
+        // อัปเดท DOM elements
+        window.translator.updateDOM();
+
+        // อัปเดทข้อความ "No events"
+        const noEventsEl = document.querySelector(".no-events");
+        if (noEventsEl) {
+          noEventsEl.textContent =
+            window.translator.t("events.noEvents") ||
+            "No events match your criteria.";
+        }
+
+        // ⭐ อัปเดท date badges ทั้งหมด
+        updateDateBadges();
+      }
+
+      // ⭐ อัปเดท Date badges
+      function updateDateBadges() {
+        const badges = document.querySelectorAll(".date-badge");
+        badges.forEach((badge) => {
+          const startDate = badge.dataset.startDate;
+          const endDate = badge.dataset.endDate;
+          if (startDate && endDate) {
+            badge.textContent = getBadgeText(startDate, endDate);
+          }
+        });
+      }
+
+      // ✅ LOAD EVENTS
+      async function loadEvents() {
+        try {
+          const res = await fetch(`${API_BASE}/events`, {
+            headers: getAuthHeaders(),
+          });
+          if (!res.ok) throw new Error(`Fetch failed: ${res.status}`);
+          allEvents = await res.json();
+          console.log("✅ Loaded events:", allEvents);
+          filterAndRender();
+        } catch (err) {
+          console.error("Fetch events error:", err);
+          if (eventContainer) {
+            const errorText =
+              window.translator?.t("notifications.loadError") ||
+              "Failed to load events.";
+            eventContainer.innerHTML = `<p class='error'>${errorText}</p>`;
+          }
+        }
+      }
+
+      // ⭐ FORMAT DATE (รองรับหลายภาษา)
+      function formatDate(dateStr) {
+        if (!dateStr) return "";
+        const date = new Date(dateStr);
+        const day = date.getDate();
+        
+        // ⭐ ใช้ locale ตามภาษาปัจจุบัน
+        const locale =
+          window.translator?.getCurrentLanguage() === "th" ? "th-TH" : "en-US";
+        const month = date.toLocaleString(locale, { month: "short" });
+        
+        return `${day} ${month}`;
+      }
+
+      // ✅ FORMAT TIME
+      function formatTime(timeStr) {
+        if (!timeStr) return "";
+        const [hour, minute] = timeStr.split(":").map(Number);
+        const date = new Date();
+        date.setHours(hour, minute);
+        return date.toLocaleTimeString("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        });
+      }
+
+      // ⭐ GET BADGE TEXT (รองรับ "Today" แปลภาษา)
+      function getBadgeText(start, end) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const startDate = new Date(start);
+        const endDate = new Date(end);
+        startDate.setHours(0, 0, 0, 0);
+        endDate.setHours(0, 0, 0, 0);
+
+        // ⭐ ถ้าเป็นวันนี้ ให้แปลเป็น "Today" หรือ "วันนี้"
+        if (today >= startDate && today <= endDate) {
+          return window.translator?.t("events.today") || "Today";
+        }
+        
+        // ถ้าวันเดียวกัน แสดงแค่วันเดียว
+        if (startDate.getTime() === endDate.getTime()) {
+          return formatDate(start);
+        }
+        
+        // ถ้าหลายวัน แสดงช่วงวันที่
+        return `${formatDate(start)}–${formatDate(end)}`;
+      }
+
+      // ✅ CREATE CARD
+      function createCard(event) {
+        const card = document.createElement("div");
+        card.className = "event-card";
+        card.dataset.name = event.events_name?.toLowerCase() || "";
+        card.dataset.category = event.events_category || "";
+
+        // Date badge
+        const badge = document.createElement("div");
+        badge.className = "date-badge";
+        // ⭐ เก็บ dataset เพื่อใช้อัปเดทภาษาภายหลัง
+        badge.dataset.startDate = event.events_date_start;
+        badge.dataset.endDate = event.events_date_end;
+        badge.textContent = getBadgeText(
+          event.events_date_start,
+          event.events_date_end
+        );
+        card.appendChild(badge);
+
+        // Image
+        const imageWrapper = document.createElement("div");
+        imageWrapper.className = "image-wrapper";
+
+        const img = document.createElement("img");
+        img.src = event.events_image
+          ? `http://localhost:8000/${event.events_image}`
+          : "../../../public/image/placeholder.jpg";
+        img.alt = event.events_name || "Event Image";
+        imageWrapper.appendChild(img);
+
+        // ✅ ปุ่มลบ
+        if (role === "EVENT_ADMIN" || role === "SUPER_ADMIN") {
+          const deleteBtn = document.createElement("button");
+          deleteBtn.className = "delete-button";
+          deleteBtn.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4
+              a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              <line x1="10" y1="11" x2="10" y2="17"/>
+              <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>`;
+          deleteBtn.onclick = (e) => {
+            e.stopPropagation();
+            confirmDelete(event.events_id, card);
+          };
+          imageWrapper.appendChild(deleteBtn);
+        }
+
+        card.appendChild(imageWrapper);
+
+        // ✅ Card Body
+        const body = document.createElement("div");
+        body.className = "card-body";
+        body.innerHTML = `
+          <h3 class="card-name">${event.events_name}</h3>
+          <p class="card-time">
+            <img src="../../../public/image/time-icon.png" class="time-icon" alt="time icon" />
+            ${formatTime(event.events_time_start)} – ${formatTime(
+          event.events_time_end
+        )}
+          </p>
+          <p class="card-description">${event.events_description}</p>
+        `;
+        card.appendChild(body);
+
+        // ✅ Click to edit
+        card.onclick = () => {
+          window.location.href = `events-create.html?id=${event.events_id}`;
+        };
+
+        return card;
+      }
+
+      // ✅ FILTER + RENDER
+      function filterAndRender() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const selectedCategories = Array.from(filterCategories)
+          .filter((cb) => cb.checked)
+          .map((cb) => cb.value);
+        const showAll = filterAll.checked;
+        const showNoLocation = filterNoLocation.checked;
+
+        // ถ้าไม่ได้เลือกอะไรเลย ให้เลือก All อัตโนมัติ
+        if (!showAll && selectedCategories.length === 0 && !showNoLocation) {
+          filterAll.checked = true;
+          return filterAndRender();
+        }
+
+        eventContainer.innerHTML = "";
+
+        let visibleEvents = allEvents;
+
+        // ⭐ กรองตาม No Location ก่อน
+        if (showNoLocation) {
+          visibleEvents = visibleEvents.filter(
+            (ev) => !ev.locations_id || ev.locations_id === null
+          );
+        }
+
+        // ⭐ กรองตาม Category (ถ้าไม่ใช่ All)
+        if (!showAll && selectedCategories.length > 0) {
+          visibleEvents = visibleEvents.filter((ev) =>
+            selectedCategories.includes(ev.events_category)
+          );
+        }
+
+        // กรองตาม Search
+        visibleEvents = visibleEvents.filter((ev) =>
+          ev.events_name.toLowerCase().includes(searchTerm)
+        );
+
+        if (visibleEvents.length === 0) {
+          const noEventsText =
+            window.translator?.t("events.noEvents") ||
+            "No events match your criteria.";
+          eventContainer.innerHTML = `<p class='no-events'>${noEventsText}</p>`;
+        } else {
+          visibleEvents.forEach((ev) =>
+            eventContainer.appendChild(createCard(ev))
+          );
+        }
+      }
+
+      // ✅ DELETE EVENT
+      async function confirmDelete(id, cardElement) {
+        // ⭐ รอให้ translator พร้อมก่อน
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+          } catch (err) {
+            console.warn("⚠️ Translator not ready:", err);
+          }
+        }
+
+        const title =
+          window.translator?.t("locations.confirmDelete") || "Are you sure?";
+        const text =
+          window.translator?.t("events.deleteConfirm") ||
+          "This event will be permanently deleted.";
+        const confirmText =
+          window.translator?.t("locations.yesDelete") || "Yes, delete it!";
+        const cancelText = window.translator?.t("common.cancel") || "Cancel";
+
+        Swal.fire({
+          title: title,
+          text: text,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#e74c3c",
+          cancelButtonColor: "#aaa",
+          confirmButtonText: confirmText,
+          cancelButtonText: cancelText,
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        }).then((result) => {
+          if (!result.isConfirmed) return;
+          fetch(`${API_BASE}/events/${id}`, {
+            method: "DELETE",
+            headers: getAuthHeaders(),
+          })
+            .then((res) => {
+              if (!res.ok) throw new Error("Delete failed");
+              cardElement.remove();
+              allEvents = allEvents.filter((ev) => ev.events_id !== id);
+              filterAndRender();
+
+              const deletedTitle =
+                window.translator?.t("locations.deleted") || "Deleted!";
+              const deletedText =
+                window.translator?.t("events.deleteSuccess") ||
+                "Event has been deleted";
+              const okText = window.translator?.t("common.confirm") || "OK";
+
+              Swal.fire({
+                icon: "success",
+                title: deletedTitle,
+                text: deletedText,
+                confirmButtonText: okText,
+                confirmButtonColor: "#5e732f",
+                customClass: {
+                  popup: "custom-logout-popup",
+                  title: "custom-logout-title",
+                  confirmButton: "custom-logout-confirm",
+                  cancelButton: "custom-logout-cancel",
+                  htmlContainer: "custom-logout-text",
+                },
+              });
+            })
+            .catch(() => {
+              const errorTitle =
+                window.translator?.t("common.error") || "Error";
+              const errorText =
+                window.translator?.t("events.deleteError") ||
+                "Failed to delete event.";
+              const okText = window.translator?.t("common.confirm") || "OK";
+
+              Swal.fire({
+                icon: "error",
+                title: errorTitle,
+                text: errorText,
+                confirmButtonText: okText,
+              });
+            });
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+<nav class="bottom-nav">
+  <a href="/frontend/user/home.html" class="nav-item">
+    <img src="http://127.0.0.1:8000/image/home-icon.png" />
+    <span data-translate="nav_home">Home</span>
+  </a>
+
+  <a href="/frontend/user/map.html" class="nav-item">
+    <img src="http://127.0.0.1:8000/image/explore-icon.png" style="width:20px" />
+    <span data-translate="nav_explore">Explore</span>
+  </a>
+
+  <a href="/frontend/user/event.html" class="nav-item">
+    <img src="http://127.0.0.1:8000/image/event-icon.png" />
+    <span data-translate="nav_events">Events</span>
+  </a>
+
+  <a href="/frontend/user/setting.html" class="nav-item">
+    <img src="http://127.0.0.1:8000/image/setting-icon.png" />
+    <span data-translate="nav_setting">Setting</span>
+  </a>
+</nav>
+
+<script>
+  // โหลด CSS ให้ navbar อัตโนมัติ
+  (function () {
+    const id = "navbar-css";
+    if (!document.getElementById(id)) {
+      const link = document.createElement("link");
+      link.id = id;
+      link.rel = "stylesheet";
+      link.href = "/frontend/user/components/navbar/navbar.css";
+      document.head.appendChild(link);
+    }
+  })();
+
+  // ทำ active ตามหน้า
+  (function () {
+    const items = document.querySelectorAll(".nav-item");
+    const path = window.location.pathname;
+
+    items.forEach((i) => {
+      const href = i.getAttribute("href");
+      if (path.includes(href)) i.classList.add("active");
+    });
+  })();
+
+  // ⭐ แปลภาษา navbar เมื่อมีการเปลี่ยนภาษา
+  window.addEventListener("languageChanged", () => {
+    if (typeof translatePage === "function") {
+      translatePage();
+    }
+  });
+</script>

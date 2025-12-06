@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khon Kaen Zoo - Events</title>
+
+    <link rel="stylesheet" href="./event.css" />
+    <link rel="stylesheet" href="/frontend/user/components/header/header.css" />
+    <link rel="stylesheet" href="/frontend/user/components/navbar/navbar.css" />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  </head>
+
+  <body>
+    <div id="header"></div>
+
+    <!-- ================= CONTENT ================= -->
+    <div class="content">
+      <div class="hero">
+        <h1>
+          <span data-translate="ready_explore">Ready to explore the</span><br />
+          <span data-translate="zoo">ZOO?</span>
+        </h1>
+      </div>
+
+      <!-- UPCOMING -->
+      <section id="upcoming-container" class="upcoming-box hidden">
+        <div class="up-title">
+          <span class="dot"></span>
+          <span id="upcomingLabel">Upcoming Event</span>
+        </div>
+        <div class="up-time" id="upcomingTime">--:--</div>
+        <div class="up-title-text" id="upcomingTitle"></div>
+        <div class="up-location" id="upcomingLocation"></div>
+      </section>
+
+      <h2 class="section-title" data-translate="animals_events">
+        Animals Events
+      </h2>
+      <div id="animalSlider" class="slider"></div>
+
+      <h2 class="section-title" data-translate="festival_events">
+        Festival Events
+      </h2>
+      <div id="festivalSlider" class="slider"></div>
+    </div>
+
+    <div id="navbar"></div>
+
+    <!-- Slide panel -->
+    <div id="eventInfoPanel" class="hidden"></div>
+
+    <!-- ⭐ โหลด translator.js ก่อน -->
+    <script src="/frontend/user/translator/translator.js"></script>
+
+    <script>
+      // Header
+      fetch("/frontend/user/components/header/header.html")
+        .then((res) => res.text())
+        .then((html) => {
+          document.getElementById("header").innerHTML = html;
+          setupLanguageDropdown();
+        });
+
+      // Navbar
+      fetch("/frontend/user/components/navbar/navbar.html")
+        .then((res) => res.text())
+        .then((html) => {
+          document.getElementById("navbar").innerHTML = html;
+
+          document.querySelectorAll("#navbar .nav-item").forEach((item) => {
+            if (item.getAttribute("href") === "event.html") {
+              item.classList.add("active");
+            }
+          });
+        });
+
+      // ⭐ Setup Language Dropdown
+      function setupLanguageDropdown() {
+        const langIcon = document.querySelector(".lang-icon");
+        const dropdown = document.getElementById("languageDropdown");
+        const langOptions = document.querySelectorAll(".lang-option");
+
+        if (!langIcon || !dropdown) return;
+
+        langIcon.addEventListener("click", function (e) {
+          e.stopPropagation();
+          dropdown.classList.toggle("show");
+        });
+
+        langOptions.forEach(function (option) {
+          option.addEventListener("click", async function () {
+            const lang = this.getAttribute("data-lang");
+
+            if (typeof loadTranslations === "function") {
+              await loadTranslations(lang);
+              loadEvents(); // รีเฟรช events
+            }
+
+            dropdown.classList.remove("show");
+          });
+        });
+
+        document.addEventListener("click", function (event) {
+          if (
+            !langIcon.contains(event.target) &&
+            !dropdown.contains(event.target)
+          ) {
+            dropdown.classList.remove("show");
+          }
+        });
+      }
+    </script>
+
+    <!-- ================= SCRIPT ================= -->
+    <script>
+      const API_BASE = "http://127.0.0.1:8000/api";
+      const IMG = "http://127.0.0.1:8000/";
+
+      let allLocations = [];
+      let currentOpenEvent = null;
+
+      /* ================= TIME FORMAT ================= */
+      function to12h(timeStr) {
+        if (!timeStr) return "-";
+        let [h, m] = timeStr.split(":").map(Number);
+        const ampm = h >= 12 ? "PM" : "AM";
+        h = h % 12 || 12;
+        return `${h}:${m.toString().padStart(2, "0")} ${ampm}`;
+      }
+
+      function todayDateTime(timeStr) {
+        const now = new Date();
+        const [h, m] = timeStr.split(":").map(Number);
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+      }
+
+      /* =====================================================
+          ✅ RENDER UPCOMING (รองรับหลายรอบเวลา)
+      ===================================================== */
+      async function renderUpcoming(list) {
+        const now = new Date();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const box = document.getElementById("upcoming-container");
+        const upLabel = document.getElementById("upcomingLabel");
+        const upTime = document.getElementById("upcomingTime");
+        const upName = document.getElementById("upcomingTitle");
+        const upLocation = document.getElementById("upcomingLocation");
+
+        box.classList.remove("hidden");
+
+        const todayEvents = list
+          .filter((ev) => ev.events_category === "Animals")
+          .filter((ev) => {
+            const s = new Date(ev.events_date_start);
+            const e = new Date(ev.events_date_end);
+            s.setHours(0, 0, 0, 0);
+            e.setHours(0, 0, 0, 0);
+            return today >= s && today <= e;
+          });
+
+        if (todayEvents.length === 0) {
+          upLabel.textContent =
+            translate("no_animal_events_today") || "No Animal Events Today";
+          upTime.textContent = "--:--";
+          upName.textContent = "";
+          upLocation.textContent = "";
+          return;
+        }
+
+        let allTimeSlots = [];
+
+        for (const ev of todayEvents) {
+          try {
+            const response = await fetch(
+              `${API_BASE}/locations/${ev.locations_id}/details`
+            );
+            const locationData = await response.json();
+
+            const eventWithTimeSlots = locationData.events?.find(
+              (e) => e.events_id === ev.events_id
+            );
+
+            if (
+              eventWithTimeSlots &&
+              eventWithTimeSlots.time_slots &&
+              eventWithTimeSlots.time_slots.length > 0
+            ) {
+              eventWithTimeSlots.time_slots.forEach((slot) => {
+                allTimeSlots.push({
+                  event: ev,
+                  startTime: slot.start,
+                  endTime: slot.end,
+                  startToday: todayDateTime(slot.start),
+                  endToday: todayDateTime(slot.end),
+                });
+              });
+            } else {
+              allTimeSlots.push({
+                event: ev,
+                startTime: ev.events_time_start,
+                endTime: ev.events_time_end,
+                startToday: todayDateTime(ev.events_time_start),
+                endToday: todayDateTime(ev.events_time_end),
+              });
+            }
+          } catch (error) {
+            console.error(
+              "Error loading time slots for event:",
+              ev.events_id,
+              error
+            );
+            allTimeSlots.push({
+              event: ev,
+              startTime: ev.events_time_start,
+              endTime: ev.events_time_end,
+              startToday: todayDateTime(ev.events_time_start),
+              endToday: todayDateTime(ev.events_time_end),
+            });
+          }
+        }
+
+        const showing = allTimeSlots.find(
+          (slot) => slot.startToday <= now && now <= slot.endToday
+        );
+
+        if (showing) {
+          upLabel.textContent = translate("showing_now") || "Showing Now";
+          upTime.textContent = to12h(showing.startTime);
+          upName.textContent = showing.event.events_name;
+          upLocation.textContent =
+            (translate("at") || "at") + " " + showing.event.locations_name;
+          return;
+        }
+
+        const upcomingList = allTimeSlots
+          .filter((slot) => slot.startToday > now)
+          .sort((a, b) => a.startToday - b.startToday);
+
+        if (upcomingList.length > 0) {
+          const upcoming = upcomingList[0];
+          upLabel.textContent = translate("upcoming_event") || "Upcoming Event";
+          upTime.textContent = to12h(upcoming.startTime);
+          upName.textContent = upcoming.event.events_name;
+          upLocation.textContent =
+            (translate("at") || "at") + " " + upcoming.event.locations_name;
+          return;
+        }
+
+        upLabel.textContent =
+          translate("no_more_events_today") || "No More Events Today";
+        upTime.textContent = "--:--";
+        upName.textContent = "";
+        upLocation.textContent = "";
+      }
+
+      /* =====================================================
+              SORT EVENTS (กติกาใหม่ - รองรับหลาย time_slots)
+      ===================================================== */
+      async function sortEventsByRule(events) {
+        const now = new Date();
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        events = events.filter((ev) => {
+          const end = new Date(ev.events_date_end);
+          end.setHours(23, 59, 59, 999);
+          return end >= now;
+        });
+
+        const eventsWithTimeSlots = await Promise.all(
+          events.map(async (ev) => {
+            try {
+              const response = await fetch(
+                `${API_BASE}/locations/${ev.locations_id}/details`
+              );
+              const locationData = await response.json();
+
+              const eventWithTimeSlots = locationData.events?.find(
+                (e) => e.events_id === ev.events_id
+              );
+
+              if (
+                eventWithTimeSlots &&
+                eventWithTimeSlots.time_slots &&
+                eventWithTimeSlots.time_slots.length > 0
+              ) {
+                return { ...ev, time_slots: eventWithTimeSlots.time_slots };
+              } else {
+                return {
+                  ...ev,
+                  time_slots: [
+                    {
+                      start: ev.events_time_start,
+                      end: ev.events_time_end,
+                    },
+                  ],
+                };
+              }
+            } catch (error) {
+              console.error(
+                "Error loading time slots for event:",
+                ev.events_id,
+                error
+              );
+              return {
+                ...ev,
+                time_slots: [
+                  {
+                    start: ev.events_time_start,
+                    end: ev.events_time_end,
+                  },
+                ],
+              };
+            }
+          })
+        );
+
+        let showing = [];
+        let upcoming = [];
+        let future = [];
+
+        eventsWithTimeSlots.forEach((ev) => {
+          const sDate = new Date(ev.events_date_start);
+          const eDate = new Date(ev.events_date_end);
+          sDate.setHours(0, 0, 0, 0);
+          eDate.setHours(0, 0, 0, 0);
+
+          const isToday = today >= sDate && today <= eDate;
+
+          if (isToday) {
+            let hasShowing = false;
+            let hasUpcoming = false;
+            let earliestUpcomingTime = null;
+
+            ev.time_slots.forEach((slot) => {
+              const startT = todayDateTime(slot.start);
+              const endT = todayDateTime(slot.end);
+
+              if (startT <= now && now <= endT) {
+                hasShowing = true;
+              } else if (startT > now) {
+                hasUpcoming = true;
+                if (!earliestUpcomingTime || startT < earliestUpcomingTime) {
+                  earliestUpcomingTime = startT;
+                }
+              }
+            });
+
+            if (hasShowing) {
+              ev._sortTime = todayDateTime(ev.time_slots[0].start);
+              showing.push(ev);
+            } else if (hasUpcoming) {
+              ev._sortTime = earliestUpcomingTime;
+              upcoming.push(ev);
+            }
+          } else if (sDate > today) {
+            ev._sortTime = sDate;
+            future.push(ev);
+          }
+        });
+
+        showing.sort((a, b) => a._sortTime - b._sortTime);
+        upcoming.sort((a, b) => a._sortTime - b._sortTime);
+        future.sort((a, b) => a._sortTime - b._sortTime);
+
+        return [...showing, ...upcoming, ...future];
+      }
+
+      /* =====================================================
+                     LOAD EVENTS
+      ===================================================== */
+      document.addEventListener("DOMContentLoaded", async () => {
+        if (typeof loadTranslations === "function") {
+          const currentLang = localStorage.getItem("userLanguage") || "th";
+          await loadTranslations(currentLang);
+        }
+        loadEvents();
+      });
+
+      async function loadLocations() {
+        const res = await fetch(API_BASE + "/locations");
+        allLocations = await res.json();
+      }
+
+      async function loadEvents() {
+        await loadLocations();
+
+        const res = await fetch(API_BASE + "/events");
+        let events = await res.json();
+
+        events = events.filter((ev) => {
+          const loc = allLocations.find(
+            (l) => l.locations_id == ev.locations_id
+          );
+          return loc && Number(loc.is_available) === 1;
+        });
+
+        await renderUpcoming(events);
+        await renderSlider(events, "animalSlider", "Animals");
+        await renderSlider(events, "festivalSlider", "Festivals");
+      }
+
+      /* =====================================================
+                     RENDER CARDS + SORTING ใหม่
+      ===================================================== */
+      async function renderSlider(list, sliderId, categoryName) {
+        const slider = document.getElementById(sliderId);
+        slider.innerHTML = "";
+
+        const filtered = list.filter(
+          (ev) => ev.events_category === categoryName
+        );
+
+        if (filtered.length === 0) {
+          slider.innerHTML = `<div class="no-event-msg">${
+            translate("no_events") || "No events available"
+          }</div>`;
+          return;
+        }
+
+        const sorted = await sortEventsByRule(filtered);
+
+        sorted.forEach((ev) => {
+          slider.innerHTML += createCard(ev);
+        });
+      }
+
+      function createCard(ev) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const start = new Date(ev.events_date_start);
+        const end = new Date(ev.events_date_end);
+        start.setHours(0, 0, 0, 0);
+        end.setHours(0, 0, 0, 0);
+
+        let badge = "";
+
+        if (today >= start && today <= end) {
+          badge = `<div class="card-date-badge">${
+            translate("today") || "Today"
+          }</div>`;
+        } else {
+          badge = `<div class="card-date-badge">${formatDateBadge(
+            ev.events_date_start,
+            ev.events_date_end
+          )}</div>`;
+        }
+
+        return `
+      <div class="event-card" onclick='openEventPanel(${JSON.stringify(ev)})'>
+        <div class="image-wrapper">
+          ${badge}
+          <img src="${IMG + ev.events_image}" class="card-img" />
+        </div>
+
+        <div class="card-body">
+          <h3 class="card-name">${ev.events_name}</h3>
+
+          <p class="card-time">
+            <img src="http://127.0.0.1:8000/image/time-icon.png" class="time-icon" />
+            ${to12h(ev.events_time_start)} – ${to12h(ev.events_time_end)}
+          </p>
+
+          <p class="card-description">${ev.events_description || ""}</p>
+        </div>
+      </div>`;
+      }
+
+      /* ================= SLIDE PANEL ================= */
+      async function openEventPanel(ev) {
+        const panel = document.getElementById("eventInfoPanel");
+        panel.classList.remove("hidden");
+        currentOpenEvent = ev;
+
+        const html = await fetch(
+          "/frontend/user/card-event/event-info.html"
+        ).then((res) => res.text());
+
+        panel.innerHTML = html;
+
+        // ⭐ รอให้ DOM พร้อมจริงๆ ด้วย setTimeout
+        setTimeout(async () => {
+          panel.classList.add("show");
+
+          // ตรวจสอบว่า elements พร้อมหรือยัง
+          const checkElements = document.getElementById("eventImage");
+          if (checkElements) {
+            await fillEventInfo(ev);
+
+            const backBtn = panel.querySelector(".btn-close");
+            if (backBtn) backBtn.addEventListener("click", closeEventPanel);
+          } else {
+            console.error("Elements not ready yet");
+          }
+        }, 50);
+      }
+
+      function closeEventPanel() {
+        const panel = document.getElementById("eventInfoPanel");
+        panel.classList.remove("show");
+
+        setTimeout(() => {
+          panel.classList.add("hidden");
+          panel.innerHTML = "";
+          currentOpenEvent = null;
+        }, 300);
+      }
+
+      window.addEventListener("languageChanged", () => {
+        if (currentOpenEvent) {
+          fillEventInfo(currentOpenEvent);
+        }
+      });
+
+      /* ================= DATE BADGE ================= */
+      function formatDateBadge(startStr, endStr) {
+        const s = new Date(startStr);
+        const e = new Date(endStr);
+
+        const sDay = s.getDate();
+        const eDay = e.getDate();
+
+        // ใช้ภาษาปัจจุบัน
+        const currentLang = localStorage.getItem("userLanguage") || "th";
+        const locale = currentLang === "th" ? "th-TH" : "en-US";
+
+        const sMonth = s.toLocaleString(locale, { month: "short" });
+        const eMonth = e.toLocaleString(locale, { month: "short" });
+
+        if (s.getTime() === e.getTime()) return `${sDay} ${sMonth}`;
+        if (sMonth === eMonth) return `${sDay} ${sMonth} – ${eDay} ${eMonth}`;
+        return `${sDay} ${sMonth} – ${eDay} ${eMonth}`;
+      }
+
+      /* ================= FILL INFO (✅ รองรับหลายรอบเวลา) ================= */
+      async function fillEventInfo(ev) {
+        const img = document.getElementById("eventImage");
+        const name = document.getElementById("eventName");
+        const title = document.getElementById("eventTitle");
+        const loc = document.getElementById("eventLocation");
+        const desc = document.getElementById("eventDesc");
+        const dateBadge = document.getElementById("dateBadge");
+
+        // ⭐ ตรวจสอบว่า elements มีจริงหรือไม่
+        if (!img || !name || !title || !dateBadge) {
+          console.error("Some elements are missing:", {
+            img: !!img,
+            name: !!name,
+            title: !!title,
+            loc: !!loc,
+            desc: !!desc,
+            dateBadge: !!dateBadge,
+          });
+          return;
+        }
+
+        img.src = IMG + ev.events_image;
+
+        name.textContent = ev.events_name || "Unknown";
+        title.textContent = ev.events_title || "";
+        if (loc) loc.textContent = ev.locations_name || "Unknown";
+
+        if (desc) desc.textContent = ev.events_description || "-";
+
+        dateBadge.textContent = formatDateBadge(
+          ev.events_date_start,
+          ev.events_date_end
+        );
+
+        const timeSlotsContainer =
+          document.getElementById("timeSlotsContainer");
+        if (timeSlotsContainer) {
+          timeSlotsContainer.innerHTML = "";
+
+          try {
+            const response = await fetch(
+              `${API_BASE}/locations/${ev.locations_id}/details`
+            );
+            const locationData = await response.json();
+
+            const eventWithTimeSlots = locationData.events?.find(
+              (e) => e.events_id === ev.events_id
+            );
+
+            if (
+              eventWithTimeSlots &&
+              eventWithTimeSlots.time_slots &&
+              eventWithTimeSlots.time_slots.length > 0
+            ) {
+              eventWithTimeSlots.time_slots.forEach((slot) => {
+                const timeDiv = document.createElement("div");
+                timeDiv.className = "time-section";
+
+                const startTime = to12h(slot.start);
+                const endTime = to12h(slot.end);
+                const toText = translate("to") || "to";
+
+                timeDiv.innerHTML = `
+            <span>${startTime}</span>
+            <span>${toText}</span>
+            <span>${endTime}</span>
+          `;
+
+                timeSlotsContainer.appendChild(timeDiv);
+              });
+            } else {
+              const startTime = ev.events_time_start
+                ? to12h(ev.events_time_start)
+                : "-";
+              const endTime = ev.events_time_end
+                ? to12h(ev.events_time_end)
+                : "-";
+              const toText = translate("to") || "to";
+
+              timeSlotsContainer.innerHTML = `
+          <div class="time-section">
+            <span>${startTime}</span>
+            <span>${toText}</span>
+            <span>${endTime}</span>
+          </div>
+        `;
+            }
+          } catch (error) {
+            console.error("Error loading time slots:", error);
+
+            const startTime = ev.events_time_start
+              ? to12h(ev.events_time_start)
+              : "-";
+            const endTime = ev.events_time_end
+              ? to12h(ev.events_time_end)
+              : "-";
+            const toText = translate("to") || "to";
+
+            timeSlotsContainer.innerHTML = `
+        <div class="time-section">
+          <span>${startTime}</span>
+          <span>${toText}</span>
+          <span>${endTime}</span>
+        </div>
+      `;
+          }
+        }
+
+        const goToMap = document.getElementById("goToMapIcon");
+        if (goToMap) {
+          goToMap.style.cursor = "pointer";
+          goToMap.addEventListener("click", () => {
+            localStorage.setItem("open_location_id", ev.locations_id);
+            window.location.href = "map.html";
+          });
+        }
+
+        // ⭐ เพิ่มบรรทัดนี้ - Translate panel หลังจากเติมข้อมูลเสร็จ
+        if (typeof translatePage === "function") {
+          translatePage();
+        }
+      }
+    </script>
+  </body>
+</html>

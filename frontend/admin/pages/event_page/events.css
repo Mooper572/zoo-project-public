@@ -1,0 +1,331 @@
+/* RESET & BASE */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  color: #333;
+}
+
+/* PAGE TITLE */
+.page-title {
+  position: relative;
+  text-align: center;
+  padding: 30px 0;
+  height: 50px;
+  flex-shrink: 0;
+}
+
+.page-title h2 {
+  font-size: 24px;
+  font-weight: 500;
+  color: #333;
+  line-height: 1;
+  margin: 0;
+}
+
+/* ADD BUTTON */
+.add-button {
+  position: absolute;
+  right: 40px;
+  top: 60%;
+  transform: translateY(-50%);
+  font-size: 30px;
+  font-weight: 400;
+  color: #333;
+  background-color: transparent;
+  border: 2px solid #555;
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s ease;
+}
+
+.add-button:hover {
+  background-color: #eee;
+}
+
+/* MAIN */
+main {
+  height: calc(100vh - 130px);
+  overflow: hidden;
+  display: flex;
+}
+
+/* SIDEBAR */
+aside {
+  width: 240px;
+  padding: 20px;
+  border-right: 1px solid #d3d1d1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: hidden;
+}
+
+.filter-section h4 {
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.filter-section label {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.filter-section input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #768e3e;
+}
+
+.all-option span {
+  font-weight: 500;
+  color: #768e3e;
+}
+
+hr {
+  border: none;
+  border-bottom: 1px solid #d3d1d1;
+}
+
+/* SEARCH */
+.custom-search-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.custom-search-box {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  width: 250px;
+  background-color: #fff;
+  border: 1px solid #d3d1d1;
+  border-radius: 999px;
+}
+
+.custom-search-img {
+  width: 16px;
+  height: 16px;
+  margin-right: 10px;
+  object-fit: contain;
+  opacity: 0.6;
+}
+
+.custom-search-input {
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: #666;
+  width: 100%;
+  background-color: transparent;
+}
+
+/* EVENT CARD */
+#event-container {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 20px;
+  align-content: flex-start;
+  overflow-y: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.event-card {
+  width: 250px;
+  border-radius: 10px;
+  border: 1px solid #d3d1d1;
+  overflow: hidden;
+  background: white;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+
+.image-wrapper {
+  position: relative;
+}
+
+/* 🟢 รูปกิจกรรมไม่กระทบ time-icon */
+.image-wrapper img:not(.time-icon),
+.event-card img:not(.time-icon) {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+}
+
+/* ⏰ ปรับขนาดไอคอนเวลาให้เล็ก */
+.time-icon {
+  width: 15px;
+  height: 17px;
+  object-fit: contain;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.card-body {
+  padding: 5px 15px 15px;
+  display: flex;
+  flex-direction: column;
+  margin-top: 0;
+}
+
+.card-name {
+  font-size: 18px;
+  margin-bottom: 5px;
+  word-wrap: break-word;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+
+.card-time {
+  font-size: 14px;
+  color: #768e3e;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+.card-description {
+  font-size: 13px;
+  color: #444;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  line-height: 1.4;
+  max-height: calc(1.4em * 3);
+}
+
+/* BADGE + DELETE BUTTON */
+.date-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background-color: #ffffff;
+  color: #eb2929;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-weight: bold;
+  z-index: 2;
+}
+
+.delete-button {
+  position: absolute;
+  bottom: 15px;
+  right: 10px;
+  background: white;
+  border: none;            
+  border-radius: 50%;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  width: 36px;
+  height: 36px;
+}
+
+.delete-button svg {
+  width: 20px;
+  height: 20px;
+  stroke: #333;
+  transition: stroke 0.2s ease;
+}
+
+.delete-button:hover {
+  background: #e74c3c;
+  transform: scale(1.1);
+}
+
+.delete-button:hover svg {
+  stroke: white;
+}
+
+/* SWEETALERT - SUCCESS */
+.swal-success-popup {
+  width: 390px !important;
+  font-size: 15px;
+  padding: 25px;
+  border-radius: 20px;
+  font-family: "Poppins", sans-serif;
+}
+
+.swal-success-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.swal-success-text {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.swal-success-button {
+  background-color: #768e3e !important;
+  color: white !important;
+  padding: 8px 20px !important;
+  font-size: 14px !important;
+  border-radius: 8px !important;
+  font-family: "Poppins", sans-serif;
+}
+
+.swal-success-button:hover {
+  background-color: #5e732f !important;
+}
+
+/* ANIMALS.HTML */
+
+#animal-container {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 20px;
+  align-content: flex-start;
+  overflow-y: auto;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.animal-card {
+  width: 250px;
+  border-radius: 10px;
+  border: 1px solid #d3d1d1;
+  overflow: hidden;
+  background: white;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+

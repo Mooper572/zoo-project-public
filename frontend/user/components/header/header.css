@@ -1,0 +1,93 @@
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 75px;
+  background: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px 20px;
+  box-shadow: 0 0px 8px rgba(0, 0, 0, 0.25);
+  z-index: 1200;
+  /* ลบ position: relative; ออก เพราะทับกับ position: fixed */
+}
+
+.logo {
+  height: 40px;
+}
+
+.lang-icon {
+  position: absolute;
+  right: 20px;
+  top: 58%;
+  transform: translateY(-50%);
+  cursor: pointer;
+  z-index: 1201; /* เพิ่ม z-index ให้สูงกว่า header นิดหน่อย */
+}
+
+.lang-icon img {
+  width: 22px;
+  opacity: 0.8;
+  transition: opacity 0.3s;
+}
+
+.lang-icon:hover img {
+  opacity: 1;
+}
+
+/* Language Dropdown */
+.language-dropdown {
+  position: fixed; /* เปลี่ยนจาก absolute เป็น fixed */
+  top: 75px; /* ชิดกับ header พอดี */
+  right: 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 8px 0;
+  min-width: 150px;
+  display: none;
+  z-index: 1300;
+}
+
+.language-dropdown.show {
+  display: block;
+}
+
+.lang-option {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+  gap: 12px;
+}
+
+.lang-option:hover {
+  background: #f5f5f5;
+}
+
+.lang-option .flag {
+  font-size: 14px;
+  font-weight: 600;
+  color: #666;
+  min-width: 30px;
+}
+
+.lang-option .lang-name {
+  flex: 1;
+  font-size: 14px;
+  color: #333;
+}
+
+.lang-option .checkmark {
+  color: #4CAF50;
+  font-size: 16px;
+  font-weight: bold;
+  display: none;
+}
+
+.lang-option.active .checkmark {
+  display: inline;
+}

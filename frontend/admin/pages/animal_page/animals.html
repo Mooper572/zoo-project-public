@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khon Kaen Zoo - Animal information</title>
+
+    <link rel="stylesheet" href="../event_page/events.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="../../translator/translator.js"></script>
+    <script src="/frontend/admin/components/auth/auth.js"></script>
+    <script src="/frontend/admin/components/header/header.js" defer></script>
+
+    <style>
+      .card-body h3.card-name {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: normal;
+        word-break: break-word;
+      }
+
+      .card-body h3.card-name > img.species-icon {
+        width: 21px !important;
+        height: 21px !important;
+        max-width: 25px;
+        max-height: 25px;
+        flex: 0 0 16px;
+        object-fit: contain;
+        display: inline-block !important;
+        vertical-align: middle;
+        margin-right: 3px;
+      }
+
+      .card-body .card-time {
+        margin-left: 33px;
+      }
+
+      .species-icon {
+        display: inline-block;
+        width: 21px;
+        height: 21px;
+        background-color: #333;
+        -webkit-mask: var(--icon-url) no-repeat center / contain;
+        mask: var(--icon-url) no-repeat center / contain;
+        margin-right: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ✅ Header (โหลดจาก header.html) -->
+    <div id="header"></div>
+
+    <!-- ⭐ ADD FB MODAL CONTAINER -->
+    <div id="feedback-modal-container"></div>
+
+    <!-- Page Title and Add Button -->
+    <div class="page-title">
+      <h2 data-i18n="animals.title">Animal information</h2>
+      <button class="add-button" onclick="location.href='animals-create.html'">
+        +
+      </button>
+    </div>
+
+    <!-- Main Content -->
+    <main>
+      <!-- Sidebar Filters -->
+      <aside>
+        <div class="custom-search-wrapper">
+          <div class="custom-search-box">
+            <img
+              src="../../../public/image/search-icon.png"
+              alt="Search"
+              class="custom-search-img"
+            />
+            <input
+              type="text"
+              class="custom-search-input"
+              id="searchInput"
+              data-i18n-placeholder="animals.searchAnimals"
+              placeholder="Find animal, more..."
+            />
+          </div>
+        </div>
+
+        <div class="filter-section all-option">
+          <label>
+            <input type="checkbox" id="filter-all" checked />
+            <span data-i18n="locations.all">All</span>
+          </label>
+        </div>
+
+        <hr />
+
+        <div class="filter-section">
+          <h4 data-i18n="common.filter">Filter</h4>
+          <label>
+            <input type="checkbox" id="filter-no-cage" />
+            <span data-i18n="modals.noCageYet">No Cage</span>
+          </label>
+        </div>
+
+        <hr />
+
+        <div class="filter-section">
+          <h4 data-i18n="news.category">Category</h4>
+          <label
+            ><input type="checkbox" class="filter-category" value="Mammals" />
+            <span data-i18n="animals.mammals">Mammals</span></label
+          >
+          <label
+            ><input type="checkbox" class="filter-category" value="Birds" />
+            <span data-i18n="animals.birds">Birds</span></label
+          >
+          <label
+            ><input type="checkbox" class="filter-category" value="Reptiles" />
+            <span data-i18n="animals.reptiles">Reptiles</span></label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="filter-category"
+              value="Amphibians"
+            />
+            <span data-i18n="animals.amphibians">Amphibians</span></label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="filter-category"
+              value="Aquatic Animals"
+            />
+            <span data-i18n="animals.aquaticAnimals"
+              >Aquatic Animals</span
+            ></label
+          >
+        </div>
+      </aside>
+
+      <!-- Animals Container -->
+      <section id="animal-container"></section>
+    </main>
+
+    <script>
+      // ✅ CONFIG
+      const API_BASE = "http://localhost:8000/api";
+
+      // ---------------- Role Control ----------------
+      const role = (sessionStorage.getItem("role") || "").trim();
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        checkLogin();
+
+        /* ===========================
+     1) โหลด Header
+  ============================*/
+        try {
+          const html = await fetch("../../components/header/header.html").then(
+            (r) => r.text()
+          );
+          document.getElementById("header").innerHTML = html;
+
+          // ⭐ รอให้ DOM update
+          await new Promise((resolve) => setTimeout(resolve, 100));
+
+          // ⭐ เรียกใช้ initializeHeaderAfterLoad
+          if (typeof window.initializeHeaderAfterLoad === "function") {
+            console.log(
+              "📌 Calling initializeHeaderAfterLoad from animals.html"
+            );
+            await window.initializeHeaderAfterLoad();
+          } else {
+            console.warn("⚠️ Fallback to manual init");
+            if (window.initializeHeaderUser) initializeHeaderUser();
+            if (window.checkLogin) checkLogin();
+            if (window.renderHeaderByRole) renderHeaderByRole();
+            if (window.checkRoleAndNav) checkRoleAndNav();
+          }
+        } catch (err) {
+          console.warn("Header load failed:", err);
+        }
+
+        /* ===========================
+     ⭐ 2) รอให้ translator พร้อม
+  ============================*/
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+            console.log("✅ Translator ready in animals page");
+
+            // อัปเดท DOM elements ครั้งแรก
+            window.translator.updateDOM();
+
+            // Subscribe เพื่อฟังการเปลี่ยนภาษา
+            window.translator.subscribe((lang) => {
+              console.log("🌐 Language changed in animals page:", lang);
+              updateUITexts();
+            });
+          } catch (err) {
+            console.warn("⚠️ Translator not ready:", err);
+          }
+        }
+
+        /* ===========================
+     3) โหลด Feedback Modal HTML
+  ============================*/
+        const fbHtml = await fetch(
+          "/frontend/admin/components/feedback/fb-comment.html"
+        )
+          .then((r) => r.text())
+          .catch(() => "");
+
+        if (fbHtml) {
+          document.getElementById("feedback-modal-container").innerHTML =
+            fbHtml;
+        }
+
+        /* ===========================
+     ⭐ 4) โหลด Feedback Modal JS
+  ============================*/
+        const fbScript = document.createElement("script");
+        fbScript.src = "/frontend/admin/components/feedback/fb-comment.js";
+        fbScript.onload = () => {
+          console.log("🔥 Feedback Modal Ready — INIT NOW");
+          if (typeof initFeedbackModal === "function") {
+            initFeedbackModal();
+          }
+        };
+        document.body.appendChild(fbScript);
+
+        // ❌ ถ้าไม่ใช่ SUPER_ADMIN หรือ ANIMAL_ADMIN → ซ่อนปุ่ม +
+        const addBtn = document.querySelector(".add-button");
+        if (role !== "ANIMAL_ADMIN" && role !== "SUPER_ADMIN") {
+          if (addBtn) addBtn.style.display = "none";
+        }
+
+        // โหลดข้อมูลสัตว์
+        loadAnimals();
+      });
+
+      // ⭐ ฟังก์ชันอัปเดทข้อความ UI
+      function updateUITexts() {
+        if (!window.translator) return;
+
+        // อัปเดท DOM elements
+        window.translator.updateDOM();
+
+        // อัปเดทข้อความ "No animals"
+        const noAnimalsEl = document.querySelector(".no-animals");
+        if (noAnimalsEl) {
+          noAnimalsEl.textContent =
+            window.translator.t("animals.noAnimals") ||
+            "No animals match your criteria.";
+        }
+      }
+
+      // ---------------- API ENDPOINTS ----------------
+      const API_ANIMALS = `${API_BASE}/animals`;
+      const API_SPECIES = `${API_BASE}/animal-species`;
+
+      const CATEGORY_ICON = {
+        Mammals: `http://localhost:8000/icon_animal/mammal.svg`,
+        Birds: `http://localhost:8000/icon_animal/bird.svg`,
+        Reptiles: `http://localhost:8000/icon_animal/reptile.svg`,
+        Amphibians: `http://localhost:8000/icon_animal/amphibian.svg`,
+        "Aquatic Animals": `http://localhost:8000/icon_animal/fish.svg`,
+        default: `http://localhost:8000/icon_animal/paw-icon.svg`,
+      };
+
+      // ---------------- ELEMENT ----------------
+      const searchInput = document.getElementById("searchInput");
+      const filterAll = document.getElementById("filter-all");
+      const filterNoCage = document.getElementById("filter-no-cage");
+      const filterCategories = document.querySelectorAll(".filter-category");
+      const animalContainer = document.getElementById("animal-container");
+
+      // ---------------- STATE ----------------
+      let allAnimals = [];
+      const speciesCache = new Map();
+
+      // ---------------- HELPER ----------------
+      const localPathToUrl = (p) => {
+        if (!p) return "";
+        if (/^https?:\/\//i.test(p)) return p;
+        return `http://localhost:8000${p.startsWith("/") ? p : "/" + p}`;
+      };
+
+      const getImmediateIconUrl = (a) => {
+        const direct = a.species_icon || a.icon_path || a.species_icon_path;
+        if (direct) return localPathToUrl(direct);
+        const cat = a.animals_category || a.category || "";
+        return CATEGORY_ICON[cat] || CATEGORY_ICON.default;
+      };
+
+      const makeSpeciesIconElement = (iconUrl) => {
+        const span = document.createElement("span");
+        span.className = "species-icon";
+        span.style.setProperty("--icon-url", `url(${iconUrl})`);
+        return span;
+      };
+
+      const fetchSpeciesById = async (id) => {
+        if (!id) return null;
+        if (speciesCache.has(id)) return speciesCache.get(id);
+
+        try {
+          const res = await fetch(`${API_SPECIES}/${id}`, {
+            headers: getAuthHeaders(),
+          });
+          if (!res.ok) throw new Error("Species fetch not OK");
+          const data = await res.json();
+          speciesCache.set(id, data);
+          return data;
+        } catch {
+          speciesCache.set(id, null);
+          return null;
+        }
+      };
+
+      // ---------------- CARD RENDERING ----------------
+      const createCard = (animal) => {
+        const card = document.createElement("div");
+        card.className = "event-card";
+        card.dataset.name = (animal.animals_name || "").toLowerCase();
+        card.dataset.category = animal.animals_category || "";
+
+        const imageWrapper = document.createElement("div");
+        imageWrapper.className = "image-wrapper";
+
+        const img = document.createElement("img");
+        img.src = animal.animals_image
+          ? `http://localhost:8000/${animal.animals_image}`
+          : "../../../public/image/placeholder.jpg";
+        img.alt = animal.animals_name || "Animal image";
+        imageWrapper.appendChild(img);
+
+        // ✅ ปุ่มลบเฉพาะ SUPER_ADMIN และ ANIMAL_ADMIN
+        if (role === "ANIMAL_ADMIN" || role === "SUPER_ADMIN") {
+          const deleteBtn = document.createElement("button");
+          deleteBtn.className = "delete-button";
+          deleteBtn.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              <line x1="10" y1="11" x2="10" y2="17"/>
+              <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>`;
+          deleteBtn.onclick = (e) => {
+            e.stopPropagation();
+            confirmDelete(animal.animals_id, card);
+          };
+          imageWrapper.appendChild(deleteBtn);
+        }
+
+        card.appendChild(imageWrapper);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const h3 = document.createElement("h3");
+        h3.className = "card-name";
+
+        const speciesIconEl = makeSpeciesIconElement(
+          getImmediateIconUrl(animal)
+        );
+
+        if (
+          !animal.species_icon &&
+          !animal.icon_path &&
+          !animal.species_icon_path &&
+          animal.species_id
+        ) {
+          fetchSpeciesById(String(animal.species_id)).then((sp) => {
+            if (sp && sp.icon_path)
+              speciesIconEl.style.setProperty(
+                "--icon-url",
+                `url(${localPathToUrl(sp.icon_path)})`
+              );
+          });
+        }
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = animal.animals_name || "-";
+
+        h3.appendChild(speciesIconEl);
+        h3.appendChild(nameSpan);
+        body.appendChild(h3);
+
+        if (animal.animals_title) {
+          const p = document.createElement("p");
+          p.className = "card-time";
+          p.textContent = animal.animals_title;
+          body.appendChild(p);
+        }
+
+        card.appendChild(body);
+
+        card.onclick = () => {
+          window.location.href = `animals-create.html?id=${animal.animals_id}`;
+        };
+
+        return card;
+      };
+
+      // ---------------- DATA LOADING & RENDER ----------------
+      const loadAnimals = async () => {
+        try {
+          const res = await fetch(API_ANIMALS, {
+            headers: getAuthHeaders(),
+          });
+          if (!res.ok) throw new Error("Animals fetch not OK");
+          allAnimals = await res.json();
+          console.log("✅ Loaded animals:", allAnimals);
+          filterAndRender();
+        } catch (err) {
+          console.error("Fetch error:", err);
+          const errorText =
+            window.translator?.t("notifications.loadError") ||
+            "Failed to load animals.";
+          animalContainer.innerHTML = `<p class='error'>${errorText}</p>`;
+        }
+      };
+
+      const filterAndRender = () => {
+        const searchTerm = (searchInput.value || "").toLowerCase();
+        const selectedCategories = Array.from(filterCategories)
+          .filter((cb) => cb.checked)
+          .map((cb) => cb.value);
+        const showAll = filterAll.checked;
+        const showNoCage = filterNoCage.checked;
+
+        // ถ้าไม่ได้เลือกอะไรเลย ให้เลือก All อัตโนมัติ
+        if (!showAll && selectedCategories.length === 0 && !showNoCage) {
+          filterAll.checked = true;
+          return filterAndRender(); // เรียกใหม่หลังจากเลือก All
+        }
+
+        animalContainer.innerHTML = "";
+
+        let visible = allAnimals;
+
+        // ⭐ กรองตาม No Cage ก่อน
+        if (showNoCage) {
+          visible = visible.filter(
+            (a) => !a.locations_id || a.locations_id === null
+          );
+        }
+
+        // ⭐ กรองตาม Category (ถ้าไม่ใช่ All)
+        if (!showAll && selectedCategories.length > 0) {
+          visible = visible.filter((a) =>
+            selectedCategories.includes(a.animals_category)
+          );
+        }
+
+        // กรองตาม Search
+        visible = visible.filter((a) => {
+          const name = (a.animals_name || "").toLowerCase();
+          const title = (a.animals_title || "").toLowerCase();
+          return name.includes(searchTerm) || title.includes(searchTerm);
+        });
+
+        if (visible.length === 0) {
+          const noAnimalsText =
+            window.translator?.t("animals.noAnimals") ||
+            "No animals match your criteria.";
+          animalContainer.innerHTML = `<p class='no-animals'>${noAnimalsText}</p>`;
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        visible.forEach((a) => fragment.appendChild(createCard(a)));
+        animalContainer.appendChild(fragment);
+      };
+
+      // ---------------- DELETE ----------------
+      async function confirmDelete(id, cardElement) {
+        // รอให้ translator พร้อม
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+          } catch (err) {
+            console.warn("⚠️ Translator not ready:", err);
+          }
+        }
+
+        const title =
+          window.translator?.t("locations.confirmDelete") || "Are you sure?";
+        const text =
+          window.translator?.t("animals.deleteConfirm") ||
+          "This animal record will be permanently deleted.";
+        const confirmText =
+          window.translator?.t("locations.yesDelete") || "Yes, delete it!";
+        const cancelText = window.translator?.t("common.cancel") || "Cancel";
+
+        Swal.fire({
+          title: title,
+          text: text,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#e74c3c",
+          cancelButtonColor: "#aaa",
+          confirmButtonText: confirmText,
+          cancelButtonText: cancelText,
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        }).then((result) => {
+          if (!result.isConfirmed) return;
+
+          fetch(`${API_ANIMALS}/${id}`, {
+            method: "DELETE",
+            headers: getAuthHeaders(),
+          })
+            .then((res) => {
+              if (!res.ok) throw new Error("Delete not OK");
+              cardElement.remove();
+              allAnimals = allAnimals.filter((a) => a.animals_id !== id);
+              filterAndRender();
+
+              const deletedTitle =
+                window.translator?.t("locations.deleted") || "Deleted!";
+              const deletedText =
+                window.translator?.t("animals.deleteSuccess") ||
+                "Animal has been deleted";
+              const okText = window.translator?.t("common.confirm") || "OK";
+
+              Swal.fire({
+                icon: "success",
+                title: deletedTitle,
+                text: deletedText,
+                confirmButtonColor: "#5e732f",
+                confirmButtonText: okText,
+                customClass: {
+                  popup: "custom-logout-popup",
+                  title: "custom-logout-title",
+                  confirmButton: "custom-logout-confirm",
+                  cancelButton: "custom-logout-cancel",
+                  htmlContainer: "custom-logout-text",
+                },
+              });
+            })
+            .catch(() => {
+              const errorTitle =
+                window.translator?.t("common.error") || "Error";
+              const errorText =
+                window.translator?.t("animals.deleteError") ||
+                "Failed to delete animal.";
+              Swal.fire(errorTitle, errorText, "error");
+            });
+        });
+      }
+
+      // ---------------- EVENTS & INIT ----------------
+      searchInput.addEventListener("input", filterAndRender);
+
+      filterAll.addEventListener("change", () => {
+        if (filterAll.checked) {
+          filterCategories.forEach((cb) => (cb.checked = false));
+          filterNoCage.checked = false;
+        }
+        filterAndRender();
+      });
+
+      filterNoCage.addEventListener("change", () => {
+        if (filterNoCage.checked) {
+          filterAll.checked = false;
+        }
+        filterAndRender();
+      });
+
+      filterCategories.forEach((cb) => {
+        cb.addEventListener("change", () => {
+          if (cb.checked) {
+            filterAll.checked = false;
+          }
+          filterAndRender();
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,226 @@
+/* RESET & BASE */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+html,
+body {
+  height: 100%;
+  background: #fff;
+  color: #333;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* PAGE TITLE */
+.page-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 40px; 
+  padding: 0;
+}
+
+.page-title p {
+  font-size: 24px;
+  margin: 0; 
+}
+
+main {
+  margin-top: 5px;       
+}
+
+.back-button {
+  position: absolute;         
+  left: 0;                   
+  top: 50%;                   
+  transform: translateY(-50%);
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0px 5px rgba(0, 0, 0, 0.2);
+  transition: box-shadow 0.2s ease;
+}
+.back-button:hover {
+  background: #f5f5f5;
+}
+
+.back-button img {
+  width: 18px;   /* ขนาดรูป */
+  height: 18px;
+  object-fit: contain;
+}
+
+.back-button svg { width:30px; height:22px; } /* ขนาดไอคอน */
+
+/* LAYOUT */
+main {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 0px 16px 60px;
+}
+
+/* CARD (FORM CONTAINER) */
+.card {
+  width: 560px; /* ให้ฟอร์มแคบตามภาพ */
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px 0 24px;
+}
+
+/* GRID ROWS */
+.row {
+  display: flex;
+  gap: 16px;
+  margin: 10px 0;
+}
+.row.single {
+  gap: 0;
+}
+
+.field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.field.full {
+  width: 100%;
+}
+.field.spacer {
+  flex: 1;
+}
+
+#role {
+  color: #555;
+}
+
+label {
+  font-size: 14px;
+  color: #333;
+  margin: 6px 0 6px 0;
+  display: block;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="tel"],
+select {
+  height: 40px;
+  border: 1px solid #8a8a8a;
+  border-radius: 0px;
+  padding: 0 15px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  background: #fff;
+}
+input:focus,
+select:focus {
+  border-color: #bdbdbd;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.03);
+}
+
+/* RADIOS */
+.radios {
+  display: flex;
+  gap: 130px;
+  align-items: center;
+  margin-top: 4px;
+}
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #555;
+}
+.radio input {
+  width: 18px;
+  height: 18px;
+  color: #555;
+}
+
+input[type="radio"] {
+  accent-color: #7d9044; /* ✅ เปลี่ยนสีวงกลมตอนเลือก */
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.radio:hover input[type="radio"] {
+  accent-color: #5e732f; /* เขียวเข้มตอน hover */
+}
+
+/* ACTIONS */
+.actions {
+  margin-top: 30px;
+}
+.primary {
+  width: 100%;
+  height: 40px;
+  border: none;
+  background: #7d9044; /* เขียวสอดคล้องธีม */
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.02s;
+}
+.primary:hover {
+  filter: brightness(0.96);
+}
+.primary:active {
+  transform: translateY(1px);
+}
+
+/* SWEET ALERT LOGOUT */
+.custom-logout-popup {
+  width: 390px !important;
+  font-size: 15px;
+  padding: 25px 20px 20px 25px;
+  border-radius: 20px;
+  font-family: "Poppins", sans-serif;
+}
+
+.custom-logout-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.custom-logout-text {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.custom-logout-confirm,
+.custom-logout-cancel {
+  padding: 8px 20px !important;
+  font-size: 14px !important;
+  border-radius: 8px !important;
+  font-family: "Poppins", sans-serif;
+}
+
+/* RESPONSIVE */
+@media (max-width: 640px) {
+  .card {
+    width: 100%;
+  }
+  .row {
+    flex-direction: column;
+    gap: 10px;
+  }
+}

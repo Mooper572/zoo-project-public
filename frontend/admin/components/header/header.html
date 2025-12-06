@@ -1,0 +1,75 @@
+<link rel="stylesheet" href="/frontend/admin/components/header/header.css" />
+
+<!-- ⭐ Container โหลด Feedback Modal -->
+<link
+  rel="stylesheet"
+  href="/frontend/admin/components/feedback/fb-comment.css"
+/>
+<div id="fb-comment-container"></div>
+
+<header>
+  <div class="left-combined">
+    <img src="/frontend/public/image/logo.png" class="logo" />
+
+    <nav class="nav-links">
+      <a href="/frontend/admin/pages/location_page/locations.html" data-i18n="header.locations">Locations</a>
+      <a href="/frontend/admin/pages/event_page/events.html" data-i18n="header.events">Events</a>
+      <a href="/frontend/admin/pages/news_page/news.html" data-i18n="header.news">News</a>
+      <a href="/frontend/admin/pages/animal_page/animals.html" data-i18n="header.animalInfo">Animal Information</a>
+      <a
+        href="/frontend/admin/pages/manage_page/management.html"
+        id="menu-admin"
+        class="tab-admin"
+        data-i18n="header.userManagement"
+      >
+        User Management
+      </a>
+    </nav>
+  </div>
+
+  <div class="right-section">
+    <button class="user-button">
+      <img src="/frontend/public/image/user-icon.png" />
+      <span>Loading...</span>
+    </button>
+
+    <img
+      src="/frontend/public/image/door-icon.png"
+      class="icon"
+      onclick="confirmLogout()"
+      data-i18n-title="header.logout"
+      title="Logout"
+    />
+
+    <img
+      src="/frontend/public/image/chat-icon.png"
+      class="icon"
+      id="openFeedbackBtn"
+      data-i18n-title="feedback.title"
+      title="Feedback"
+    />
+
+    <!-- ⭐ Language Dropdown -->
+    <div class="language-dropdown" id="languageDropdown">
+      <img
+        src="/frontend/public/image/globe-icon.png"
+        class="icon"
+        id="languageBtn"
+        data-i18n-title="header.changeLanguage"
+        title="Change Language"
+      />
+      <div class="language-menu" id="languageMenu">
+        <div class="language-option" data-lang="en">
+          <span class="flag">🇬🇧</span>
+          <span class="lang-name">English</span>
+          <span class="checkmark" id="check-en">✓</span>
+        </div>
+        <div class="language-option" data-lang="th">
+          <span class="flag">🇹🇭</span>
+          <span class="lang-name">ไทย</span>
+          <span class="checkmark" id="check-th">✓</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

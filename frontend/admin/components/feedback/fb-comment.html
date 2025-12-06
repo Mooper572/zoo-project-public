@@ -1,0 +1,66 @@
+<link
+  rel="stylesheet"
+  href="/frontend/admin/components/feedback/fb-comment.css"
+/>
+
+<div
+  class="fb-modal-backdrop"
+  id="fbModalBackdrop"
+  style="display: none"
+  aria-hidden="true"
+>
+  <div class="fb-modal">
+    <!-- ⭐ FIXED HEADER (อยู่บนสุดตลอดเวลาสกรอล) -->
+    <div class="fb-modal-header-fixed">
+      <button id="closeFbModal" class="close-btn">✕</button>
+    </div>
+
+    <!-- ⭐ CONTENT WRAPPER (เอา padding ออก แล้วไปใส่ในส่วนนี้แทน) -->
+    <div class="fb-modal-content">
+      <div class="fb-score">
+        <div class="fb-title" data-i18n="feedback.overallRating">Overall Rating</div>
+        <div class="fb-number" id="fb-avgRating">0.0</div>
+        <div class="stars" id="fb-avgStars"></div>
+        <div class="fb-reviews" id="fb-totalReviews">Based on 0 reviews</div>
+      </div>
+
+      <div class="fb-bars">
+        <div class="row">
+          <span data-i18n="feedback.5star">5 Star</span>
+          <div class="bar"><div id="fb-bar5"></div></div>
+        </div>
+
+        <div class="row">
+          <span data-i18n="feedback.4star">4 Star</span>
+          <div class="bar"><div id="fb-bar4"></div></div>
+        </div>
+
+        <div class="row">
+          <span data-i18n="feedback.3star">3 Star</span>
+          <div class="bar"><div id="fb-bar3"></div></div>
+        </div>
+
+        <div class="row">
+          <span data-i18n="feedback.2star">2 Star</span>
+          <div class="bar"><div id="fb-bar2"></div></div>
+        </div>
+
+        <div class="row">
+          <span data-i18n="feedback.1star">1 Star</span>
+          <div class="bar"><div id="fb-bar1"></div></div>
+        </div>
+      </div>
+
+      <div class="fb-filter">
+        <button class="fb-btn active" data-star="all" data-i18n="feedback.all">All</button>
+        <button class="fb-btn" data-star="5">5 Star</button>
+        <button class="fb-btn" data-star="4">4 Star</button>
+        <button class="fb-btn" data-star="3">3 Star</button>
+        <button class="fb-btn" data-star="2">2 Star</button>
+        <button class="fb-btn" data-star="1">1 Star</button>
+      </div>
+
+      <div class="fb-list" id="fbList"></div>
+    </div>
+  </div>
+</div>

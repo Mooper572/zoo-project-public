@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khon Kaen Zoo - Explore</title>
+
+    <link rel="stylesheet" href="./map.css" />
+    <link rel="stylesheet" href="/frontend/user/components/header/header.css" />
+    <link rel="stylesheet" href="/frontend/user/components/navbar/navbar.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  </head>
+
+  <body>
+    <!-- ⭐ โหลด Header -->
+    <div id="header"></div>
+
+    <!-- ⭐ Search -->
+    <div class="search-section">
+      <div class="search-box">
+        <img
+          src="http://127.0.0.1:8000/image/search-icon.png"
+          class="search-icon-left"
+          alt="search"
+        />
+        <input
+          type="text"
+          data-translate="search_placeholder"
+          placeholder="Find attraction, animals, more..."
+        />
+        <img
+          src="http://127.0.0.1:8000/image/deer-icon.png"
+          class="search-icon-right"
+          alt="category"
+        />
+      </div>
+    </div>
+
+    <!-- ⭐ Filter chips -->
+    <div class="filter-chips">
+      <button class="chip" data-category="animals">
+        <img src="/frontend/public/icon_category/icon-animal.svg" />
+        <span data-translate="filter_animals">Animals</span>
+      </button>
+      <button class="chip" data-category="bus stop">
+        <img src="/frontend/public/icon_category/icon-bus-stop.svg" />
+        <span data-translate="filter_bus_stop">Bus stop</span>
+      </button>
+      <button class="chip" data-category="store">
+        <img src="/frontend/public/icon_category/icon-store.svg" />
+        <span data-translate="filter_store">Store</span>
+      </button>
+      <button class="chip" data-category="toilet">
+        <img src="/frontend/public/icon_category/icon-toilet.svg" />
+        <span data-translate="filter_toilet">Toilet</span>
+      </button>
+      <button class="chip" data-category="landmark">
+        <img src="/frontend/public/icon_category/icon-landmark.svg" />
+        <span data-translate="filter_landmark">Landmark</span>
+      </button>
+      <button class="chip" data-category="first aid room">
+        <img src="/frontend/public/icon_category/icon-first-aid-room.svg" />
+        <span data-translate="filter_first_aid">First aid room</span>
+      </button>
+    </div>
+
+    <!-- ⭐ Map wrapper -->
+    <div class="map-wrapper">
+      <div id="map"></div>
+    </div>
+
+    <!-- ⭐ Bottom Nav -->
+    <div id="navbar"></div>
+
+    <!-- ⭐ Slide Panel -->
+    <div id="side-panel"></div>
+
+    <!-- ⭐ โหลด translator.js ก่อน -->
+    <script src="/frontend/user/translator/translator.js"></script>
+
+    <!-- ⭐ Loader สำหรับ header + navbar -->
+    <script>
+      // โหลด Header
+      fetch("/frontend/user/components/header/header.html")
+        .then((r) => r.text())
+        .then((html) => {
+          document.getElementById("header").innerHTML = html;
+          setupLanguageDropdown();
+        });
+
+      // โหลด Navbar
+      fetch("/frontend/user/components/navbar/navbar.html")
+        .then((r) => r.text())
+        .then((html) => {
+          document.getElementById("navbar").innerHTML = html;
+        });
+
+      // ⭐ Setup Language Dropdown
+      function setupLanguageDropdown() {
+        console.log("🚀 Setting up language dropdown...");
+
+        const langIcon = document.querySelector(".lang-icon");
+        const dropdown = document.getElementById("languageDropdown");
+        const langOptions = document.querySelectorAll(".lang-option");
+
+        if (!langIcon || !dropdown) {
+          console.error("❌ Language elements not found");
+          return;
+        }
+
+        console.log("✅ Language elements found");
+
+        // Toggle dropdown
+        langIcon.addEventListener("click", function (e) {
+          e.stopPropagation();
+          dropdown.classList.toggle("show");
+        });
+
+        // Change language
+        langOptions.forEach(function (option) {
+          option.addEventListener("click", function () {
+            const lang = this.getAttribute("data-lang");
+            console.log("🌐 Language changed to:", lang);
+
+            if (typeof loadTranslations === "function") {
+              loadTranslations(lang);
+            }
+
+            dropdown.classList.remove("show");
+          });
+        });
+
+        // Close on outside click
+        document.addEventListener("click", function (event) {
+          if (
+            !langIcon.contains(event.target) &&
+            !dropdown.contains(event.target)
+          ) {
+            dropdown.classList.remove("show");
+          }
+        });
+      }
+
+      function smoothPanTo(target, duration = 500) {
+        const start = map.getCenter();
+        const startLat = start.lat();
+        const startLng = start.lng();
+        const targetLat = target.lat;
+        const targetLng = target.lng;
+        const startTime = performance.now();
+
+        function animate(time) {
+          const progress = Math.min((time - startTime) / duration, 1);
+          const eased =
+            progress < 0.5
+              ? 2 * progress * progress
+              : -1 + (4 - 2 * progress) * progress;
+
+          const currentLat = startLat + (targetLat - startLat) * eased;
+          const currentLng = startLng + (targetLng - startLng) * eased;
+
+          map.panTo({ lat: currentLat, lng: currentLng });
+
+          if (progress < 1) requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+      }
+    </script>
+
+    <!-- ✅ Main Script -->
+    <script>
+      const API_BASE_URL = "http://127.0.0.1:8000/api";
+      window.map = null;
+      window.allLocations = [];
+      window.activePopup = null;
+
+      let markers = [],
+        categoryIcons = {},
+        allEvents = [],
+        activeCategories = new Set(),
+        mapInitialized = false,
+        searchInput = null,
+        boundsAll = null;
+
+      let isResetting = false;
+      let isFiltering = false;
+      let allSpecies = [];
+      let animalsCategoryId = null;
+      let userLocationMarker = null;
+
+      function panWithFixedOffset(latlng, offsetX, offsetY) {
+        const proj = map.getProjection();
+        const scale = Math.pow(2, map.getZoom());
+        const point = proj.fromLatLngToPoint(latlng);
+
+        const newPoint = new google.maps.Point(
+          point.x + offsetX / scale,
+          point.y + offsetY / scale
+        );
+
+        const newLatLng = proj.fromPointToLatLng(newPoint);
+        map.panTo(newLatLng);
+      }
+
+      async function loadSpecies() {
+        try {
+          const res = await fetch(`${API_BASE_URL}/animals/species/all`);
+          allSpecies = await res.json();
+        } catch (e) {
+          allSpecies = [];
+          console.error("loadSpecies failed", e);
+        }
+      }
+
+      async function loadCategoryIcons() {
+        try {
+          const res = await fetch(`${API_BASE_URL}/locations/categories/icons`);
+          const cats = await res.json();
+          cats.forEach((c) => {
+            categoryIcons[c.category_id] = c.icon_path;
+            if (String(c.category_name).toLowerCase().includes("animal")) {
+              animalsCategoryId = String(c.category_id);
+            }
+          });
+        } catch (err) {
+          console.error("Failed to load category icons", err);
+        }
+      }
+
+      async function loadEvents() {
+        try {
+          const res = await fetch(`${API_BASE_URL}/events`);
+          allEvents = await res.json();
+        } catch (err) {
+          allEvents = [];
+          console.error("Failed to load events", err);
+        }
+      }
+
+      async function loadLocations() {
+        try {
+          const res = await fetch(`${API_BASE_URL}/locations`);
+          const data = await res.json();
+
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+
+          data.forEach((loc) => {
+            loc.has_event = allEvents.some((ev) => {
+              const sameLoc =
+                String(ev.locations_id) === String(loc.locations_id);
+              if (!sameLoc) return false;
+              const start = new Date(ev.events_date_start);
+              const end = new Date(ev.events_date_end || ev.events_date_start);
+              start.setHours(0, 0, 0, 0);
+              end.setHours(0, 0, 0, 0);
+              return today >= start && today <= end;
+            });
+          });
+
+          allLocations = data;
+          renderMarkers(data);
+        } catch (err) {
+          console.error("Failed to load locations", err);
+        }
+      }
+
+      async function openSidePanel(type, locationId) {
+        const panel = document.getElementById("side-panel");
+        panel.innerHTML = "";
+        panel.classList.add("open");
+
+        window.currentPanelLocationId = locationId;
+
+        try {
+          const htmlPath =
+            type === "event"
+              ? "/frontend/user/card-map/card-event.html"
+              : "/frontend/user/card-map/card-animal.html";
+          const html = await fetch(htmlPath).then((r) => r.text());
+          panel.innerHTML = html;
+
+          if (typeof loadDetailsByLocation === "function") {
+            await loadDetailsByLocation(locationId);
+          }
+
+          const closeBtn = panel.querySelector(".btn-close");
+          if (closeBtn)
+            closeBtn.addEventListener("click", () => closeSidePanel());
+        } catch (err) {
+          console.error("Failed to open panel:", err);
+        }
+      }
+
+      function closeSidePanel() {
+        const panel = document.getElementById("side-panel");
+        panel.classList.remove("open");
+        setTimeout(() => (panel.innerHTML = ""), 300);
+      }
+
+      function renderMarkers(locations) {
+        markers.forEach((m) => m.setMap(null));
+        markers = [];
+        const bounds = new google.maps.LatLngBounds();
+
+        locations.forEach((loc) => {
+          if (Number(loc.is_available) === 0) return;
+
+          const pos = {
+            lat: parseFloat(loc.coordinates_lat),
+            lng: parseFloat(loc.coordinates_long),
+          };
+
+          let iconUrl = null;
+
+          if (
+            animalsCategoryId &&
+            String(loc.category_id) === String(animalsCategoryId) &&
+            loc.species_id
+          ) {
+            const sp = allSpecies.find(
+              (s) => String(s.species_id) === String(loc.species_id)
+            );
+            if (sp && sp.icon_path) {
+              iconUrl = `http://127.0.0.1:8000/${sp.icon_path.replace(
+                /^\/+/,
+                ""
+              )}`;
+            }
+          }
+
+          if (!iconUrl) {
+            const rawPath = categoryIcons[loc.category_id];
+            if (rawPath) {
+              iconUrl = `http://127.0.0.1:8000/${rawPath.replace(/^\/+/, "")}`;
+            }
+          }
+
+          if (!iconUrl) {
+            iconUrl = "http://127.0.0.1:8000/image/location-icon.png";
+          }
+
+          const isSelected = activeCategories.has(
+            loc.category_name?.toLowerCase()
+          );
+          const hasEvent = !!loc.has_event;
+
+          let pinColor = "#ffffff";
+          let iconFilter = "";
+          if (hasEvent) {
+            pinColor = "#e84d5b";
+            iconFilter = "brightness(0) invert(1)";
+          } else if (isSelected) {
+            pinColor = "#768e3e";
+            iconFilter = "brightness(0) invert(1)";
+          } else {
+            pinColor = "#ffffff";
+            iconFilter =
+              "brightness(0) saturate(100%) invert(10%) sepia(0%) saturate(0%) hue-rotate(0deg) brightness(90%) contrast(85%)";
+          }
+
+          const markerDiv = document.createElement("div");
+          markerDiv.className = "pin-wrap";
+          markerDiv.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="56" viewBox="0 0 46 62" style="filter: drop-shadow(0 8px 5px rgba(0,0,0,0.25));">
+              <path d="M23 0C10 0 0 10.2 0 22.8c0 16.8 23 37.2 23 37.2s23-20.4 23-37.2C46 10.2 36 0 23 0z"
+                fill="${pinColor}" stroke="none"/>
+            </svg>
+            <img src="${iconUrl}" class="pin-icon" style="filter:${iconFilter};"
+                 onerror="this.src='http://127.0.0.1:8000/image/location-icon.png'"/>
+          `;
+
+          const marker = new google.maps.marker.AdvancedMarkerElement({
+            position: pos,
+            map,
+            content: markerDiv,
+            title: loc.locations_name,
+          });
+
+          marker.addListener("click", () => {
+            panWithFixedOffset(pos, 0, -30);
+            showPopup(loc, pos);
+          });
+
+          markers.push(marker);
+          bounds.extend(pos);
+        });
+
+        boundsAll = bounds;
+
+        if (!bounds.isEmpty() && !isResetting && !isFiltering) {
+          if (locations.length === 1) {
+            map.setZoom(17);
+            map.panTo({
+              lat: parseFloat(locations[0].coordinates_lat) - 0.0008,
+              lng: parseFloat(locations[0].coordinates_long),
+            });
+          } else {
+            map.fitBounds(bounds, { top: 80, bottom: 80, left: 40, right: 40 });
+            google.maps.event.addListenerOnce(map, "idle", () => {
+              if (map.getZoom() > 17) map.setZoom(17);
+            });
+          }
+        }
+      }
+
+      function showPopup(loc, pos) {
+        if (activePopup) {
+          activePopup.close();
+          activePopup = null;
+        }
+
+        const imgUrl = loc.locations_image
+          ? `http://127.0.0.1:8000/${loc.locations_image.replace(/^\/+/, "")}`
+          : "";
+        const hasEvent = !!loc.has_event;
+
+        const wrapper = document.createElement("div");
+        wrapper.style.position = "relative";
+        wrapper.style.cursor = "pointer";
+
+        if (hasEvent) {
+          const badge = document.createElement("div");
+          badge.className = "event-badge";
+          badge.setAttribute("data-translate", "event_today");
+          badge.textContent = translate("event_today") || "★ Event Today";
+          wrapper.appendChild(badge);
+        }
+
+        const content = document.createElement("div");
+        content.className = hasEvent ? "popup-card popup-red" : "popup-card";
+        content.innerHTML = `
+          ${imgUrl ? `<img src="${imgUrl}" alt="">` : ""}
+          <div class="popup-text">
+            <div class="title">${loc.locations_name}</div>
+            <div class="sub">${loc.locations_title}</div>
+          </div>
+        `;
+        wrapper.appendChild(content);
+
+        wrapper.addEventListener("click", () => {
+          openSidePanel(hasEvent ? "event" : "animal", loc.locations_id);
+        });
+
+        const popup = new google.maps.InfoWindow({
+          content: wrapper,
+          position: pos,
+        });
+
+        popup.open(map);
+        activePopup = popup;
+      }
+
+      window.showPopup = showPopup;
+
+      function openPopupByLocationId(id) {
+        const loc = allLocations.find(
+          (l) => String(l.locations_id) === String(id)
+        );
+        if (!loc) return;
+
+        const pos = {
+          lat: parseFloat(loc.coordinates_lat),
+          lng: parseFloat(loc.coordinates_long),
+        };
+
+        map.setZoom(17);
+        panWithFixedOffset(pos, 0, -30);
+        showPopup(loc, pos);
+      }
+
+      function setupMapClickClose() {
+        map.addListener("click", () => {
+          if (activePopup) {
+            activePopup.close();
+            activePopup = null;
+          }
+          closeSidePanel();
+        });
+      }
+
+      function setupSearch() {
+        searchInput = document.querySelector(".search-box input");
+        searchInput.addEventListener("input", (e) => {
+          const term = e.target.value.toLowerCase().trim();
+          if (activePopup) {
+            activePopup.close();
+            activePopup = null;
+          }
+
+          const filtered = allLocations.filter(
+            (loc) =>
+              loc.locations_name.toLowerCase().includes(term) ||
+              (loc.locations_title || "").toLowerCase().includes(term)
+          );
+
+          const filteredByCategory =
+            activeCategories.size > 0
+              ? filtered.filter((loc) =>
+                  activeCategories.has(loc.category_name?.toLowerCase())
+                )
+              : filtered;
+
+          renderMarkers(filteredByCategory);
+        });
+      }
+
+      function setupChips() {
+        const chips = document.querySelectorAll(".chip");
+        chips.forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const category =
+              chip.getAttribute("data-category") ||
+              chip.textContent.trim().toLowerCase();
+
+            if (activePopup) {
+              activePopup.close();
+              activePopup = null;
+            }
+
+            if (activeCategories.has(category)) {
+              activeCategories.delete(category);
+              chip.classList.remove("active");
+            } else {
+              activeCategories.add(category);
+              chip.classList.add("active");
+            }
+
+            let filtered = allLocations;
+
+            if (activeCategories.size > 0) {
+              filtered = allLocations.filter((loc) =>
+                activeCategories.has(loc.category_name?.toLowerCase())
+              );
+
+              const b = new google.maps.LatLngBounds();
+              filtered.forEach((loc) => {
+                b.extend({
+                  lat: parseFloat(loc.coordinates_lat),
+                  lng: parseFloat(loc.coordinates_long),
+                });
+              });
+
+              if (!b.isEmpty()) {
+                isFiltering = true;
+                renderMarkers(filtered);
+
+                requestAnimationFrame(() => {
+                  if (filtered.length === 1) {
+                    const loc = filtered[0];
+                    map.setZoom(17);
+                    smoothPanTo(
+                      {
+                        lat: parseFloat(loc.coordinates_lat),
+                        lng: parseFloat(loc.coordinates_long),
+                      },
+                      150
+                    );
+                  } else {
+                    const listener = google.maps.event.addListener(
+                      map,
+                      "bounds_changed",
+                      function () {
+                        if (map.getZoom() > 17) map.setZoom(17);
+                        google.maps.event.removeListener(listener);
+                      }
+                    );
+                    map.fitBounds(b, {
+                      top: 150,
+                      bottom: 100,
+                      left: 50,
+                      right: 50,
+                    });
+                  }
+                  setTimeout(() => {
+                    isFiltering = false;
+                  }, 400);
+                });
+              }
+            } else {
+              isFiltering = true;
+              renderMarkers(allLocations);
+
+              requestAnimationFrame(() => {
+                if (boundsAll && !boundsAll.isEmpty()) {
+                  const listener = google.maps.event.addListener(
+                    map,
+                    "bounds_changed",
+                    function () {
+                      if (map.getZoom() > 17) map.setZoom(17);
+                      google.maps.event.removeListener(listener);
+                    }
+                  );
+                  map.fitBounds(boundsAll, {
+                    top: 150,
+                    bottom: 40,
+                    left: 40,
+                    right: 40,
+                  });
+                }
+                setTimeout(() => {
+                  isFiltering = false;
+                }, 400);
+              });
+            }
+          });
+        });
+      }
+
+      function setupResetButton() {
+        const btn = document.createElement("button");
+        btn.id = "resetMapBtn";
+        btn.setAttribute("data-translate", "reset_map");
+        btn.textContent = translate("reset_map") || "↻ Reset Map";
+
+        Object.assign(btn.style, {
+          position: "absolute",
+          left: "20px",
+          bottom: "20px",
+          zIndex: "1",
+          padding: "8px 14px",
+          background: "#fff",
+          border: "1px solid #ccc",
+          borderRadius: "6px",
+          cursor: "pointer",
+          fontSize: "13px",
+          fontWeight: "500",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+        });
+
+        btn.addEventListener("click", () => {
+          activeCategories.clear();
+          document
+            .querySelectorAll(".chip")
+            .forEach((c) => c.classList.remove("active"));
+          if (searchInput) searchInput.value = "";
+          if (activePopup) {
+            activePopup.close();
+            activePopup = null;
+          }
+          closeSidePanel();
+
+          isResetting = true;
+          renderMarkers(allLocations);
+
+          setTimeout(() => {
+            resetMapView();
+            setTimeout(() => {
+              isResetting = false;
+            }, 300);
+          }, 150);
+        });
+
+        document.getElementById("map").appendChild(btn);
+      }
+
+      function setupCurrentLocationButton() {
+        const btn = document.createElement("button");
+        btn.id = "currentLocationBtn";
+        btn.title =
+          translate("go_to_current_location") || "Go to current location";
+        btn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="3" fill="#666"/>
+          </svg>
+        `;
+
+        Object.assign(btn.style, {
+          position: "absolute",
+          right: "10px",
+          bottom: "140px",
+          zIndex: "1",
+          width: "40px",
+          height: "40px",
+          background: "#fff",
+          border: "none",
+          borderRadius: "2px",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          boxShadow: "rgba(0, 0, 0, 0.3) 0px 1px 4px -1px",
+          transition: "all 0.2s",
+        });
+
+        btn.addEventListener("mouseenter", () => {
+          btn.style.background = "#f5f5f5";
+        });
+        btn.addEventListener("mouseleave", () => {
+          btn.style.background = "#fff";
+        });
+
+        btn.addEventListener("click", () => {
+          if (!navigator.geolocation) {
+            Swal.fire({
+              icon: "error",
+              title: translate("location_not_supported"),
+              text: translate("location_not_supported_text"),
+              confirmButtonColor: "#768e3e",
+              confirmButtonText: translate("confirm"),
+            });
+            return;
+          }
+
+          btn.disabled = true;
+          btn.style.opacity = "0.6";
+
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const userLoc = {
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude,
+              };
+
+              if (userLocationMarker) userLocationMarker.setMap(null);
+
+              userLocationMarker = new google.maps.Marker({
+                position: userLoc,
+                map,
+                icon: {
+                  path: google.maps.SymbolPath.CIRCLE,
+                  scale: 8,
+                  fillColor: "#4285F4",
+                  fillOpacity: 1,
+                  strokeColor: "white",
+                  strokeWeight: 3,
+                },
+                zIndex: 9999,
+              });
+
+              map.setZoom(17);
+              smoothPanTo(userLoc, 300);
+
+              btn.disabled = false;
+              btn.style.opacity = "1";
+            },
+            (error) => {
+              let errorMsg = translate("allow_location_access");
+
+              if (error.code === error.PERMISSION_DENIED) {
+                errorMsg = translate("location_permission_denied");
+              } else if (error.code === error.POSITION_UNAVAILABLE) {
+                errorMsg = translate("location_unavailable");
+              } else if (error.code === error.TIMEOUT) {
+                errorMsg = translate("location_timeout");
+              }
+
+              Swal.fire({
+                icon: "warning",
+                title: translate("cannot_access_location"),
+                text: errorMsg,
+                confirmButtonColor: "#768e3e",
+                confirmButtonText: translate("confirm"),
+              });
+
+              btn.disabled = false;
+              btn.style.opacity = "1";
+            },
+            { enableHighAccuracy: false, timeout: 5000, maximumAge: 30000 }
+          );
+        });
+
+        document.getElementById("map").appendChild(btn);
+      }
+
+      function showUserLocation() {
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const loc = {
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude,
+              };
+              userLocationMarker = new google.maps.Marker({
+                position: loc,
+                map,
+                icon: {
+                  path: google.maps.SymbolPath.CIRCLE,
+                  scale: 6,
+                  fillColor: "#4285F4",
+                  fillOpacity: 1,
+                  strokeColor: "white",
+                  strokeWeight: 2,
+                },
+              });
+            },
+            () => console.warn("User location unavailable")
+          );
+        }
+      }
+
+      function resetMapView() {
+        if (!boundsAll || boundsAll.isEmpty()) {
+          map.setCenter({ lat: 16.4726, lng: 102.8379 });
+          map.setZoom(16);
+          return;
+        }
+
+        map.fitBounds(boundsAll, { top: 150, bottom: 40, left: 40, right: 40 });
+        setTimeout(() => {
+          if (map.getZoom() > 17) map.setZoom(17);
+        }, 150);
+      }
+
+      window.initMap = async function () {
+        if (mapInitialized) return;
+        mapInitialized = true;
+
+        window.map = new google.maps.Map(document.getElementById("map"), {
+          center: { lat: 16.4726, lng: 102.8379 },
+          zoom: 16,
+          disableDefaultUI: true,
+          zoomControl: true,
+          mapId: "41ac7e29835b90cc2fb7a7a0",
+        });
+
+        await loadCategoryIcons();
+        await loadSpecies();
+        await loadEvents();
+        await loadLocations();
+
+        setTimeout(() => {
+          resetMapView();
+        }, 300);
+
+        const targetId = localStorage.getItem("open_location_id");
+        if (targetId) {
+          setTimeout(() => {
+            openPopupByLocationId(targetId);
+            localStorage.removeItem("open_location_id");
+          }, 500);
+        }
+
+        setupMapClickClose();
+        setupSearch();
+        setupChips();
+        setupResetButton();
+        setupCurrentLocationButton();
+        showUserLocation();
+      };
+
+      async function loadGoogleMaps() {
+        try {
+          const res = await fetch("http://127.0.0.1:8000/api/config/maps-key");
+          const data = await res.json();
+          const script = document.createElement("script");
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${data.key}&callback=initMap&libraries=marker`;
+          script.async = true;
+          script.defer = true;
+          document.head.appendChild(script);
+        } catch (err) {
+          console.error("Failed to load Google Maps API:", err);
+          Swal.fire("Error", translate("map_load_error"), "error");
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", loadGoogleMaps);
+
+      // ⭐ เมื่อภาษาเปลี่ยน → refresh panel
+      window.addEventListener("languageChanged", () => {
+        if (window.currentPanelLocationId) {
+          loadDetailsByLocation(window.currentPanelLocationId);
+        }
+      });
+    </script>
+
+    <!-- ✅ โหลด details.js -->
+    <script src="/frontend/user/card-map/details.js"></script>
+
+    <!-- ⭐ บันทึกการเข้าเว็บ -->
+    <script>
+      (async function recordUserVisit() {
+        try {
+          const recorded = sessionStorage.getItem("kkz_visit_recorded");
+
+          if (!recorded) {
+            console.log(
+              translate("recording_visit") || "📊 Recording visit..."
+            );
+
+            const response = await fetch(`${API_BASE_URL}/visits/record`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+            });
+
+            if (response.ok) {
+              const data = await response.json();
+              sessionStorage.setItem("kkz_visit_recorded", "true");
+              console.log(
+                translate("visit_recorded") || "✅ Visit recorded:",
+                data
+              );
+            } else {
+              console.warn(
+                translate("failed_record_visit") || "⚠️ Failed to record visit"
+              );
+            }
+          } else {
+            console.log(
+              translate("visit_already_recorded") || "ℹ️ Visit already recorded"
+            );
+          }
+        } catch (error) {
+          console.error(
+            translate("error_recording_visit") || "❌ Error recording visit:",
+            error
+          );
+        }
+      })();
+    </script>
+  </body>
+</html>

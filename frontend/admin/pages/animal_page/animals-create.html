@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Khon Kaen Zoo - Create Animal</title>
+
+    <!-- ✅ CSS -->
+    <link rel="stylesheet" href="../event_page/events-create.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+    <!-- ✅ Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <script src="/frontend/admin/translator/translator.js"></script>
+    <script src="/frontend/admin/components/auth/auth.js"></script>
+    <script src="/frontend/admin/components/header/header.js" defer></script>
+  </head>
+  <style>
+    .input-title {
+      margin-left: 32px;
+      width: calc(100% - 32px);
+    }
+  </style>
+  <body>
+    <!-- ✅ Header -->
+    <div id="header"></div>
+
+    <!-- ⭐ ADD FB MODAL CONTAINER -->
+    <div id="feedback-modal-container"></div>
+
+    <!-- ✅ Form -->
+    <div class="form-wrapper">
+      <form
+        class="event-form"
+        id="animalForm"
+        enctype="multipart/form-data"
+        novalidate
+        onsubmit="return false;"
+      >
+        <!-- Category + Species -->
+        <div class="form-group">
+          <select
+            class="select-category"
+            name="animals_category"
+            id="animalCategorySelect"
+          >
+            <option
+              value=""
+              disabled
+              selected
+              id="categoryPlaceholder"
+              data-i18n="modals.selectCategory"
+            >
+              Select category
+            </option>
+          </select>
+
+          <div
+            class="species-button"
+            id="speciesButton"
+            onclick="openSpeciesModal()"
+            style="gap: 10px"
+          >
+            <div id="speciesText" data-i18n="modals.chooseSpecies">
+              Choose species
+            </div>
+          </div>
+          <input type="hidden" name="species_id" id="species_id" />
+        </div>
+
+        <!-- Image Upload -->
+        <div class="image-upload">
+          <label class="upload-placeholder" for="imageInput">
+            <img id="previewImage" src="" alt="Preview" style="display: none" />
+            <span id="plusIcon">+</span>
+          </label>
+          <input
+            id="imageInput"
+            type="file"
+            name="image"
+            accept="image/*"
+            style="display: none"
+          />
+        </div>
+
+        <!-- Info Section -->
+        <div class="info-section">
+          <div class="name-block input-with-icon">
+            <img
+              id="speciesSelectedIcon"
+              class="species-icon"
+              src="http://localhost:8000/icon_animal/paw-icon.svg"
+              alt="Species Icon"
+            />
+            <input
+              class="input-event"
+              type="text"
+              name="animals_name"
+              data-i18n-placeholder="animalsCreate.form.namePlaceholder"
+              placeholder="Animal name"
+            />
+          </div>
+
+          <input
+            class="input-title"
+            type="text"
+            name="animals_title"
+            data-i18n-placeholder="animalsCreate.form.scientificNamePlaceholder"
+            placeholder="Title"
+          />
+
+          <!-- Location -->
+          <div class="location-wrapper">
+            <div class="location-button" onclick="openLocationModal()">
+              <img
+                src="../../../public/image/location-icon.png"
+                alt="Choose location"
+              />
+              <div id="locationText" data-i18n="modals.chooseLocation">
+                Choose location
+              </div>
+              <input type="hidden" id="location_id" name="locations_id" />
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="description">
+            <label data-i18n="locations.description">Description</label>
+            <textarea
+              name="animals_desciption"
+              data-i18n-placeholder="animalsCreate.form.habitatPlaceholder"
+              placeholder="Description"
+            ></textarea>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-buttons">
+            <button class="confirm" type="button" id="submitBtn">✓</button>
+            <button class="cancel" type="button" id="backBtn">⟳</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- ✅ Modal: Location -->
+    <div id="locationModal" style="display: none">
+      <div class="location-modal-content">
+        <h3 data-i18n="modals.selectLocation">Select a location</h3>
+        <label for="categoryDropdown" data-i18n="modals.selectCategory"
+          >Select category:</label
+        >
+        <select id="categoryDropdown">
+          <option value="" disabled selected data-i18n="modals.chooseCategory">
+            Choose category
+          </option>
+        </select>
+        <label for="locationDropdown" data-i18n="modals.selectLocation"
+          >Select location:</label
+        >
+        <select id="locationDropdown" disabled>
+          <option value="" disabled selected data-i18n="modals.chooseLocation">
+            Choose location
+          </option>
+        </select>
+
+        <!-- ⭐ ปุ่มใหม่: Close และ No Cage yet -->
+        <div class="modal-buttons">
+          <button
+            class="close-modal-btn"
+            onclick="closeLocationModal()"
+            data-i18n="modals.close"
+          >
+            Close
+          </button>
+          <button
+            class="no-cage-btn"
+            onclick="setNoCage()"
+            data-i18n="modals.noCageYet"
+          >
+            No Cage yet
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✅ Modal: Species -->
+    <div id="speciesModal" style="display: none">
+      <div class="species-modal-content">
+        <h3 data-i18n="modals.selectSpecies">Select a species</h3>
+        <label for="speciesCatDropdown" data-i18n="modals.selectCategory"
+          >Select category:</label
+        >
+        <select id="speciesCatDropdown">
+          <option value="" disabled selected data-i18n="modals.chooseCategory">
+            Choose category
+          </option>
+        </select>
+        <label for="speciesDropdown" data-i18n="modals.selectSpecies"
+          >Select species:</label
+        >
+        <select id="speciesDropdown" class="species-select" disabled>
+          <option value="" disabled selected data-i18n="modals.chooseSpecies">
+            Choose species
+          </option>
+        </select>
+        <button onclick="closeSpeciesModal()" data-i18n="modals.close">
+          Close
+        </button>
+      </div>
+    </div>
+
+    <!-- ✅ JavaScript -->
+    <script>
+      // ✅ CONFIG
+      const API_BASE = "http://localhost:8000/api";
+
+      let isSubmitting = false;
+
+      // ---------------- Header + Role Control ----------------
+      document.addEventListener("DOMContentLoaded", async () => {
+        checkLogin();
+
+        /* ===========================
+     1) โหลด Header
+  ============================*/
+        try {
+          const html = await fetch("../../components/header/header.html").then(
+            (r) => r.text()
+          );
+          document.getElementById("header").innerHTML = html;
+
+          // ⭐ รอให้ DOM update
+          await new Promise((resolve) => setTimeout(resolve, 100));
+
+          // ⭐ เรียกใช้ initializeHeaderAfterLoad
+          if (typeof window.initializeHeaderAfterLoad === "function") {
+            console.log(
+              "📌 Calling initializeHeaderAfterLoad from animals-create.html"
+            );
+            await window.initializeHeaderAfterLoad();
+          } else {
+            console.warn("⚠️ Fallback to manual init");
+            if (window.initializeHeaderUser) initializeHeaderUser();
+            if (window.checkLogin) checkLogin();
+            if (window.renderHeaderByRole) renderHeaderByRole();
+            if (window.checkRoleAndNav) checkRoleAndNav();
+          }
+        } catch (err) {
+          console.warn("Header load failed:", err);
+        }
+
+        /* ===========================
+     ⭐ 2) รอให้ translator พร้อม
+  ============================*/
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+            console.log("✅ Translator ready in animals-create page");
+
+            // อัปเดท DOM elements ครั้งแรก
+            window.translator.updateDOM();
+
+            // Subscribe เพื่อฟังการเปลี่ยนภาษา
+            window.translator.subscribe((lang) => {
+              console.log("🌐 Language changed in animals-create page:", lang);
+              updateUITexts();
+            });
+          } catch (err) {
+            console.warn("⚠️ Translator not ready:", err);
+          }
+        }
+
+        /* ===========================
+     3) โหลด Feedback Modal HTML
+  ============================*/
+        const fbHtml = await fetch(
+          "/frontend/admin/components/feedback/fb-comment.html"
+        )
+          .then((r) => r.text())
+          .catch(() => "");
+
+        if (fbHtml) {
+          document.getElementById("feedback-modal-container").innerHTML =
+            fbHtml;
+        }
+
+        /* ===========================
+     ⭐ 4) โหลด Feedback Modal JS
+  ============================*/
+        const fbScript = document.createElement("script");
+        fbScript.src = "/frontend/admin/components/feedback/fb-comment.js";
+        fbScript.onload = () => {
+          console.log("🔥 Feedback Modal Ready — INIT NOW");
+          if (typeof initFeedbackModal === "function") {
+            initFeedbackModal();
+          }
+        };
+        document.body.appendChild(fbScript);
+
+        const role = (sessionStorage.getItem("role") || "").toUpperCase();
+
+        // ✅ ถ้าไม่ใช่ ANIMAL_ADMIN หรือ SUPER_ADMIN → disable ทุกอย่าง
+        if (role !== "ANIMAL_ADMIN" && role !== "SUPER_ADMIN") {
+          const confirmBtn = document.querySelector(".confirm");
+          if (confirmBtn) confirmBtn.style.display = "none";
+
+          document.querySelectorAll("input, textarea, select").forEach((el) => {
+            el.disabled = true;
+          });
+
+          const locBtn = document.querySelector(".location-button");
+          if (locBtn) {
+            locBtn.style.pointerEvents = "none";
+            locBtn.style.opacity = "0.5";
+          }
+
+          const speciesBtn = document.getElementById("speciesButton");
+          if (speciesBtn) {
+            speciesBtn.style.pointerEvents = "none";
+            speciesBtn.style.opacity = "0.5";
+          }
+        }
+      });
+
+      // ⭐ ฟังก์ชันอัปเดทข้อความ UI
+      function updateUITexts() {
+        if (!window.translator) return;
+
+        // อัปเดท DOM elements
+        window.translator.updateDOM();
+
+        // อัปเดท animal category select
+        updateAnimalCategorySelect();
+
+        // อัปเดทข้อความที่แสดงใน species และ location
+        updateDynamicTexts();
+      }
+
+      // ⭐ อัปเดท Animal Category select
+      function updateAnimalCategorySelect() {
+        if (!window.translator) return;
+
+        const categorySelect = document.getElementById("animalCategorySelect");
+        if (!categorySelect) return;
+
+        // เก็บค่าที่เลือกไว้
+        const currentValue = categorySelect.value;
+
+        // อัปเดทชื่อหมวดหมู่ทั้งหมด
+        const options = categorySelect.querySelectorAll(
+          'option[value]:not([value=""])'
+        );
+        options.forEach((option) => {
+          const value = option.value;
+          const translationKey = getAnimalCategoryTranslationKey(value);
+          if (translationKey) {
+            option.textContent = window.translator.t(translationKey);
+          }
+        });
+
+        // คืนค่าที่เลือกไว้
+        if (currentValue) {
+          categorySelect.value = currentValue;
+        }
+      }
+
+      // ⭐ แปล animal category key
+      function getAnimalCategoryTranslationKey(category) {
+        const categoryMap = {
+          Mammals: "animals.mammals",
+          Birds: "animals.birds",
+          Reptiles: "animals.reptiles",
+          Amphibians: "animals.amphibians",
+          "Aquatic Animals": "animals.aquaticAnimals",
+        };
+        return categoryMap[category] || null;
+      }
+
+      // ⭐ อัปเดทข้อความแบบ dynamic (species & location text)
+      function updateDynamicTexts() {
+        if (!window.translator) return;
+
+        // อัปเดท species text ถ้ายังไม่ได้เลือก
+        const speciesText = document.getElementById("speciesText");
+        if (speciesText && speciesText.textContent === "Choose species") {
+          speciesText.textContent = window.translator.t("modals.chooseSpecies");
+        } else if (
+          speciesText &&
+          speciesText.textContent.startsWith("Selected:")
+        ) {
+          // ถ้าเลือกแล้ว ให้แปล "Selected:" ด้วย
+          const parts = speciesText.textContent.split(": ");
+          if (parts.length === 2) {
+            const translated = window.translator.t("modals.selected", {
+              name: parts[1],
+            });
+            speciesText.textContent = translated;
+          }
+        }
+
+        // อัปเดท location text ถ้ายังไม่ได้เลือก
+        const locationText = document.getElementById("locationText");
+        if (locationText) {
+          if (locationText.textContent === "Choose location") {
+            locationText.textContent = window.translator.t(
+              "modals.chooseLocation"
+            );
+          } else if (locationText.textContent === "No Cage yet") {
+            locationText.textContent = window.translator.t("modals.noCageYet");
+          } else if (locationText.textContent.startsWith("Selected:")) {
+            const parts = locationText.textContent.split(": ");
+            if (parts.length === 2) {
+              const translated = window.translator.t("modals.selected", {
+                name: parts[1],
+              });
+              locationText.textContent = translated;
+            }
+          }
+        }
+      }
+
+      // ---------------- APIs ----------------
+      const API_SPECIES = `${API_BASE}/animals/species/all`;
+      const API_ANIMALS = `${API_BASE}/animals`;
+      const API_LOCATIONS = `${API_BASE}/locations`;
+      const API_ANIMAL_CATS = `${API_BASE}/animals/categories`;
+
+      const queryParams = new URLSearchParams(window.location.search);
+      const animalId = queryParams.get("id");
+
+      let allLocations = [];
+      let selectedLocationCat = "";
+      let selectedLocationId = "";
+
+      let allSpecies = [];
+      let selectedSpeciesCat = "";
+      let selectedSpeciesId = "";
+      let selectedSpeciesIcon = "";
+
+      // -------- Dirty-state guard --------
+      let initialState = null;
+      let dirtyFlag = false;
+      let beforeUnloadHandler = null;
+
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => document.querySelectorAll(s);
+
+      function getFormState() {
+        return {
+          animals_category: $("#animalCategorySelect")?.value || "",
+          species_id: $("#species_id")?.value || "",
+          locations_id: $("#location_id")?.value || "",
+          animals_name: $("input[name='animals_name']")?.value || "",
+          animals_title: $("input[name='animals_title']")?.value || "",
+          animals_desciption:
+            $("textarea[name='animals_desciption']")?.value || "",
+          image:
+            imageInput.files && imageInput.files.length > 0
+              ? imageInput.files[0].name
+              : previewImage.getAttribute("src") || "",
+        };
+      }
+      function isDirty() {
+        if (!initialState) return false;
+        return JSON.stringify(getFormState()) !== JSON.stringify(initialState);
+      }
+      function markDirtyIfChanged() {
+        dirtyFlag = isDirty();
+      }
+      function enableBeforeUnload() {
+        if (beforeUnloadHandler) return;
+        beforeUnloadHandler = (e) => {
+          if (dirtyFlag && !isSubmitting) {
+            e.preventDefault();
+            e.returnValue = "";
+          }
+        };
+        window.addEventListener("beforeunload", beforeUnloadHandler);
+      }
+      function disableBeforeUnload() {
+        if (beforeUnloadHandler) {
+          window.removeEventListener("beforeunload", beforeUnloadHandler);
+          beforeUnloadHandler = null;
+        }
+        dirtyFlag = false;
+      }
+
+      // ⭐⭐⭐ ฟังก์ชันใหม่: ตั้งค่า "No Cage yet" ⭐⭐⭐
+      function setNoCage() {
+        // ล้างค่า location
+        selectedLocationCat = "";
+        selectedLocationId = "";
+        $("#location_id").value = "";
+
+        // ⭐ ใช้ translator แปลข้อความ
+        const noCageText =
+          window.translator?.t("modals.noCageYet") || "No Cage yet";
+        $("#locationText").textContent = noCageText;
+
+        // Mark dirty
+        markDirtyIfChanged();
+
+        // ปิด modal
+        closeLocationModal();
+      }
+
+      // ================= Location Modal =================
+      async function openLocationModal() {
+        const categoryDropdown = document.getElementById("categoryDropdown");
+        const locationDropdown = document.getElementById("locationDropdown");
+
+        if (!allLocations.length) {
+          const res = await fetch(API_LOCATIONS, {
+            headers: getAuthHeaders(),
+          });
+          allLocations = await res.json();
+        }
+
+        const categoriesMap = new Map(
+          allLocations.map((l) => [l.category_id, l.category_name])
+        );
+        const categories = Array.from(categoriesMap.entries());
+
+        // ⭐ แปลข้อความ placeholder
+        const chooseCategoryText =
+          window.translator?.t("modals.chooseCategory") || "Choose category";
+        categoryDropdown.innerHTML =
+          `<option value="" disabled selected>${chooseCategoryText}</option>` +
+          categories
+            .map(([id, name]) => `<option value="${id}">${name}</option>`)
+            .join("");
+
+        if (selectedLocationCat) {
+          categoryDropdown.value = selectedLocationCat;
+          loadLocationOptions(selectedLocationCat);
+        } else {
+          const chooseLocationText =
+            window.translator?.t("modals.chooseLocation") || "Choose location";
+          locationDropdown.innerHTML = `<option value="" disabled selected>${chooseLocationText}</option>`;
+          locationDropdown.disabled = true;
+        }
+
+        categoryDropdown.onchange = () => {
+          selectedLocationCat = categoryDropdown.value;
+          selectedLocationId = "";
+          loadLocationOptions(selectedLocationCat);
+          markDirtyIfChanged();
+        };
+
+        document.getElementById("locationModal").style.display = "flex";
+      }
+
+      function loadLocationOptions(category) {
+        const locationDropdown = document.getElementById("locationDropdown");
+        const filtered = allLocations.filter(
+          (l) => String(l.category_id) === String(category)
+        );
+
+        if (window.locationChoices) {
+          window.locationChoices.destroy();
+          window.locationChoices = null;
+        }
+
+        // ⭐ แปลข้อความ placeholder
+        const chooseLocationText =
+          window.translator?.t("modals.chooseLocation") || "Choose location";
+        locationDropdown.innerHTML = `<option value="" disabled selected>${chooseLocationText}</option>`;
+
+        filtered.forEach((loc) => {
+          const opt = document.createElement("option");
+          opt.value = loc.locations_id;
+          opt.textContent = `${loc.locations_name} (${loc.locations_title})`;
+          locationDropdown.appendChild(opt);
+        });
+
+        locationDropdown.disabled = false;
+
+        // ⭐ แปลข้อความใน Choices.js
+        const searchLocationText =
+          window.translator?.t("modals.searchLocation") || "Search location...";
+        window.locationChoices = new Choices(locationDropdown, {
+          searchEnabled: true,
+          shouldSort: false,
+          searchPlaceholderValue: searchLocationText,
+          itemSelectText: "",
+        });
+
+        if (selectedLocationId) {
+          locationDropdown.value = selectedLocationId;
+          window.locationChoices.setChoiceByValue(String(selectedLocationId));
+        }
+
+        locationDropdown.onchange = () => {
+          selectedLocationId = locationDropdown.value;
+          const selected = allLocations.find(
+            (l) => String(l.locations_id) === String(selectedLocationId)
+          );
+          if (selected) {
+            document.getElementById("location_id").value =
+              selected.locations_id;
+
+            // ⭐ แปล "Selected:"
+            const selectedPrefix =
+              window.translator?.t("modals.selected", {
+                name: `${selected.locations_name} (${selected.locations_title})`,
+              }) ||
+              `Selected: ${selected.locations_name} (${selected.locations_title})`;
+
+            document.getElementById("locationText").textContent =
+              selectedPrefix;
+            markDirtyIfChanged();
+            closeLocationModal();
+          }
+        };
+      }
+
+      function closeLocationModal() {
+        document.getElementById("locationModal").style.display = "none";
+      }
+
+      // ================= Species Modal =================
+      async function openSpeciesModal() {
+        const catDD = document.getElementById("speciesCatDropdown");
+        const spDD = document.getElementById("speciesDropdown");
+
+        if (!allSpecies.length) {
+          const res = await fetch(API_SPECIES, {
+            headers: getAuthHeaders(),
+          });
+          allSpecies = await res.json();
+        }
+
+        const cats = [...new Set(allSpecies.map((s) => s.species_category))];
+
+        // ⭐ แปลข้อความ placeholder
+        const chooseCategoryText =
+          window.translator?.t("modals.chooseCategory") || "Choose category";
+        catDD.innerHTML =
+          `<option value="" disabled selected>${chooseCategoryText}</option>` +
+          cats
+            .map((c) => {
+              // ⭐ แปลชื่อหมวดหมู่ species
+              const translationKey = getAnimalCategoryTranslationKey(c);
+              const translatedName = translationKey
+                ? window.translator?.t(translationKey) || c
+                : c;
+              return `<option value="${c}">${translatedName}</option>`;
+            })
+            .join("");
+
+        if (selectedSpeciesCat) {
+          catDD.value = selectedSpeciesCat;
+          loadSpeciesOptions(selectedSpeciesCat);
+        } else {
+          const chooseSpeciesText =
+            window.translator?.t("modals.chooseSpecies") || "Choose species";
+          spDD.innerHTML = `<option value="" disabled selected>${chooseSpeciesText}</option>`;
+          spDD.disabled = true;
+        }
+
+        catDD.onchange = () => {
+          selectedSpeciesCat = catDD.value;
+          selectedSpeciesId = "";
+          selectedSpeciesIcon = "";
+          loadSpeciesOptions(selectedSpeciesCat);
+          markDirtyIfChanged();
+        };
+
+        document.getElementById("speciesModal").style.display = "flex";
+      }
+
+      function loadSpeciesOptions(cat) {
+        const spDD = document.getElementById("speciesDropdown");
+        const filtered = allSpecies.filter((s) => s.species_category === cat);
+
+        if (window.speciesChoices) {
+          window.speciesChoices.destroy();
+          window.speciesChoices = null;
+        }
+
+        // ⭐ แปลข้อความ placeholder
+        const chooseSpeciesText =
+          window.translator?.t("modals.chooseSpecies") || "Choose species";
+        spDD.innerHTML = `<option value="" disabled selected>${chooseSpeciesText}</option>`;
+
+        filtered.forEach((sp) => {
+          const opt = document.createElement("option");
+          opt.value = sp.species_id;
+          opt.textContent = sp.species_name;
+          opt.dataset.icon = sp.icon_path || "";
+          spDD.appendChild(opt);
+        });
+
+        spDD.disabled = false;
+
+        // ⭐ แปลข้อความใน Choices.js
+        const searchSpeciesText =
+          window.translator?.t("modals.searchSpecies") || "Search species...";
+        window.speciesChoices = new Choices(spDD, {
+          searchEnabled: true,
+          shouldSort: false,
+          searchPlaceholderValue: searchSpeciesText,
+          itemSelectText: "",
+        });
+
+        if (selectedSpeciesId) {
+          spDD.value = selectedSpeciesId;
+          window.speciesChoices.setChoiceByValue(String(selectedSpeciesId));
+        }
+
+        spDD.onchange = () => {
+          selectedSpeciesId = spDD.value;
+          const sp = allSpecies.find(
+            (s) => String(s.species_id) === String(selectedSpeciesId)
+          );
+          const headIcon = document.getElementById("speciesSelectedIcon");
+
+          if (sp) {
+            selectedSpeciesIcon = sp.icon_path || "";
+            document.getElementById("species_id").value = sp.species_id;
+
+            // ⭐ แปล "Selected:"
+            const selectedPrefix =
+              window.translator?.t("modals.selected", {
+                name: sp.species_name,
+              }) || `Selected: ${sp.species_name}`;
+
+            document.getElementById("speciesText").textContent = selectedPrefix;
+
+            headIcon.src = selectedSpeciesIcon
+              ? `http://localhost:8000${selectedSpeciesIcon}`
+              : "http://localhost:8000/icon_animal/paw-icon.svg";
+
+            const catSelect = document.getElementById("animalCategorySelect");
+            if (!catSelect.value) catSelect.value = sp.species_category;
+
+            markDirtyIfChanged();
+            closeSpeciesModal();
+          } else {
+            headIcon.src = "http://localhost:8000/icon_animal/paw-icon.svg";
+          }
+        };
+      }
+
+      function closeSpeciesModal() {
+        document.getElementById("speciesModal").style.display = "none";
+      }
+
+      // ================= Image Preview =================
+      const imageInput = document.getElementById("imageInput");
+      const previewImage = document.getElementById("previewImage");
+      const plusIcon = document.getElementById("plusIcon");
+
+      document
+        .querySelector(".upload-placeholder")
+        .addEventListener("click", () => {
+          imageInput.value = null;
+        });
+
+      imageInput.addEventListener("change", function () {
+        const file = this.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            previewImage.src = e.target.result;
+            previewImage.style.display = "block";
+            plusIcon.style.display = "none";
+            markDirtyIfChanged();
+          };
+          reader.readAsDataURL(file);
+        } else {
+          previewImage.src = "";
+          previewImage.style.display = "none";
+          plusIcon.style.display = "block";
+          markDirtyIfChanged();
+        }
+      });
+
+      // ================= Load (Edit mode) =================
+      async function fetchLocationById(locId) {
+        if (!locId) return null;
+        try {
+          const res = await fetch(API_LOCATIONS, {
+            headers: getAuthHeaders(),
+          });
+          if (!res.ok) throw new Error("Failed to fetch locations");
+          const locations = await res.json();
+          return locations.find((loc) => loc.locations_id == locId);
+        } catch (error) {
+          console.error(error);
+          return null;
+        }
+      }
+
+      async function loadAnimal(id) {
+        try {
+          const res = await fetch(`${API_ANIMALS}/${id}`, {
+            headers: getAuthHeaders(),
+          });
+          if (!res.ok) throw new Error("Failed to load animal data");
+          const data = await res.json();
+
+          $("input[name='animals_name']").value = data.animals_name || "";
+          $("input[name='animals_title']").value = data.animals_title || "";
+          $("textarea[name='animals_desciption']").value =
+            data.animals_desciption || "";
+
+          // ⭐ Location - รองรับ "No Cage yet"
+          $("#location_id").value = data.locations_id || "";
+
+          if (data.locations_id) {
+            const loc = await fetchLocationById(data.locations_id);
+            if (loc) {
+              selectedLocationCat = loc.category_id;
+              selectedLocationId = loc.locations_id;
+
+              // ⭐ แปล "Selected:"
+              const selectedPrefix =
+                window.translator?.t("modals.selected", {
+                  name: `${loc.locations_name} (${loc.locations_title})`,
+                }) ||
+                `Selected: ${loc.locations_name} (${loc.locations_title})`;
+
+              $("#locationText").textContent = selectedPrefix;
+            }
+          } else {
+            // ⭐ ถ้าไม่มี location_id แสดงว่าเป็น "No Cage yet"
+            const noCageText =
+              window.translator?.t("modals.noCageYet") || "No Cage yet";
+            $("#locationText").textContent = noCageText;
+          }
+
+          // Species + Category
+          if (!allSpecies.length) {
+            const resS = await fetch(API_SPECIES, {
+              headers: getAuthHeaders(),
+            });
+            allSpecies = await resS.json();
+          }
+          $("#animalCategorySelect").value = data.animals_category || "";
+          if (data.species_id) {
+            const sp = allSpecies.find(
+              (s) => String(s.species_id) === String(data.species_id)
+            );
+            if (sp) {
+              selectedSpeciesId = sp.species_id;
+              selectedSpeciesCat = sp.species_category;
+              selectedSpeciesIcon = sp.icon_path || "";
+
+              $("#species_id").value = sp.species_id;
+
+              // ⭐ แปล "Selected:"
+              const selectedPrefix =
+                window.translator?.t("modals.selected", {
+                  name: sp.species_name,
+                }) || `Selected: ${sp.species_name}`;
+
+              $("#speciesText").textContent = selectedPrefix;
+
+              const headIcon = $("#speciesSelectedIcon");
+              headIcon.src = selectedSpeciesIcon
+                ? `http://localhost:8000${selectedSpeciesIcon}`
+                : "http://localhost:8000/icon_animal/paw-icon.svg";
+            }
+          }
+
+          // Image
+          if (data.animals_image) {
+            previewImage.src = `http://localhost:8000/${data.animals_image}`;
+            previewImage.style.display = "block";
+            plusIcon.style.display = "none";
+          }
+        } catch (err) {
+          const errorTitle = window.translator?.t("common.error") || "Error";
+          const errorText =
+            window.translator?.t("notifications.loadError") ||
+            "Failed to load animal data";
+          Swal.fire(errorTitle, errorText, "error");
+        }
+      }
+
+      async function loadAnimalCategories() {
+        // ⭐ รอให้ translator พร้อมก่อนโหลด categories
+        if (window.translator) {
+          await window.translator.waitUntilReady();
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+
+        const res = await fetch(API_ANIMAL_CATS, {
+          headers: getAuthHeaders(),
+        });
+        const cats = await res.json();
+        const select = document.getElementById("animalCategorySelect");
+
+        cats.forEach((cat) => {
+          const option = document.createElement("option");
+          option.value = cat;
+
+          // ⭐ แปลภาษาทันทีตอนเพิ่ม option
+          const translationKey = getAnimalCategoryTranslationKey(cat);
+          if (translationKey && window.translator) {
+            const translated = window.translator.t(translationKey);
+            option.textContent = translated;
+            console.log(
+              `🔄 Translating ${cat} -> ${translationKey} -> ${translated}`
+            );
+          } else {
+            option.textContent = cat;
+          }
+
+          select.appendChild(option);
+        });
+      }
+
+      // ================= Init =================
+      (async () => {
+        // ⭐ Bind event ก่อน (ไม่ต้องรอโหลดข้อมูล)
+        const backBtn = document.getElementById("backBtn");
+        if (backBtn) {
+          backBtn.addEventListener("click", handleGoBack);
+        }
+
+        await loadAnimalCategories();
+        if (animalId) await loadAnimal(animalId);
+
+        initialState = getFormState();
+        dirtyFlag = false;
+
+        ["change", "input"].forEach((evt) => {
+          $(
+            "#animalForm input, #animalForm textarea, #animalForm select"
+          ).forEach((el) => el.addEventListener(evt, markDirtyIfChanged));
+        });
+
+        enableBeforeUnload();
+      })();
+      // ---------------- Helper: show error ----------------
+      function showRequiredError() {
+        const title =
+          window.translator?.t("common.warning") || "Something went wrong";
+        const text =
+          window.translator?.t("validation.requiredField") ||
+          "Please complete all required fields";
+        const confirmText = window.translator?.t("common.confirm") || "OK";
+
+        return Swal.fire({
+          icon: "warning",
+          title: title,
+          text: text,
+          confirmButtonText: confirmText,
+          customClass: {
+            popup: "swal-incomplete-popup",
+            title: "swal-incomplete-title",
+            htmlContainer: "swal-incomplete-text",
+            confirmButton: "swal-incomplete-button",
+          },
+        });
+      }
+
+      // ================= Submit =================
+      document
+        .getElementById("submitBtn")
+        .addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+
+          if (isSubmitting) return;
+
+          const form = document.getElementById("animalForm");
+
+          // ⭐ ปรับ validation: locations_id ไม่บังคับแล้ว (เพราะอนุญาต "No Cage yet")
+          const requiredFields = [
+            "animalCategorySelect",
+            "species_id",
+            // "locations_id",  // ⭐ ลบออก - ไม่บังคับอีกต่อไป
+            "animals_name",
+            "animals_title",
+            "animals_desciption",
+            "imageInput",
+          ];
+
+          for (let id of requiredFields) {
+            const el =
+              document.getElementById(id) ||
+              document.querySelector(`[name='${id}']`);
+
+            if (id === "imageInput") {
+              const hasNewImage =
+                imageInput.files && imageInput.files.length > 0;
+              const hasExisting = !!previewImage.getAttribute("src");
+
+              if (!animalId && !hasNewImage) return showRequiredError();
+              if (animalId && !hasNewImage && !hasExisting)
+                return showRequiredError();
+            } else {
+              if (!el || !String(el.value).trim()) {
+                return showRequiredError();
+              }
+            }
+          }
+
+          // ⭐ แปลข้อความใน SweetAlert
+          const confirmTitle = animalId
+            ? window.translator?.t("locationCreate.confirmUpdate") ||
+              "Confirm update?"
+            : window.translator?.t("locationCreate.confirmCreate") ||
+              "Confirm create?";
+          const confirmText = animalId
+            ? window.translator?.t("locationCreate.confirmUpdateText") ||
+              "Are you sure you want to update this animal?"
+            : window.translator?.t("locationCreate.confirmCreateText") ||
+              "Are you sure you want to create this animal?";
+          const yesText =
+            window.translator?.t("common.confirm") || "Yes, confirm";
+          const cancelText = window.translator?.t("common.cancel") || "Cancel";
+
+          Swal.fire({
+            title: confirmTitle,
+            text: confirmText,
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: yesText,
+            cancelButtonText: cancelText,
+            confirmButtonColor: "#768e3e",
+            cancelButtonColor: "#aaa",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              cancelButton: "custom-logout-cancel",
+              htmlContainer: "custom-logout-text",
+            },
+          }).then((result) => {
+            if (!result.isConfirmed) return;
+
+            isSubmitting = true;
+            disableBeforeUnload();
+
+            const formData = new FormData(form);
+
+            // ⭐ ถ้า location_id เป็นค่าว่าง ให้ส่ง null หรือไม่ส่งเลย (ขึ้นอยู่กับ API)
+            if (!formData.get("locations_id")) {
+              formData.delete("locations_id"); // หรือ formData.set("locations_id", "null");
+            }
+
+            const method = animalId ? "PATCH" : "POST";
+            const url = animalId
+              ? `${API_ANIMALS}/${animalId}`
+              : `${API_ANIMALS}`;
+
+            fetch(url, {
+              method,
+              headers: getAuthHeaders(),
+              body: formData,
+            })
+              .then((res) => {
+                if (!res.ok) throw new Error("Save failed");
+                return res.json();
+              })
+              .then(() => {
+                // ⭐ แปลข้อความ success
+                const successTitle =
+                  window.translator?.t("common.success") || "Success";
+                const successText = animalId
+                  ? window.translator?.t("animalsCreate.success") ||
+                    "Animal updated successfully"
+                  : window.translator?.t("animalsCreate.success") ||
+                    "Animal created successfully";
+                const okText = window.translator?.t("common.confirm") || "OK";
+
+                Swal.fire({
+                  icon: "success",
+                  title: successTitle,
+                  text: successText,
+                  confirmButtonText: okText,
+                  allowOutsideClick: false,
+                  allowEscapeKey: false,
+                  customClass: {
+                    popup: "swal-success-popup",
+                    title: "swal-success-title",
+                    htmlContainer: "swal-success-text",
+                    confirmButton: "swal-success-button",
+                  },
+                }).then(() => {
+                  disableBeforeUnload();
+                  window.location.href = "animals.html";
+                });
+              })
+              .catch((error) => {
+                console.error("Submit error:", error);
+                isSubmitting = false;
+
+                // ⭐ แปลข้อความ error
+                const errorTitle =
+                  window.translator?.t("common.error") || "Error";
+                const errorText =
+                  window.translator?.t("animalsCreate.error") ||
+                  "Failed to save animal";
+                Swal.fire(errorTitle, errorText, "error");
+              });
+          });
+        });
+
+      // ================= Go Back =================
+      function handleGoBack() {
+        if (!initialState) {
+          window.history.back();
+          return;
+        }
+        if (!isDirty()) {
+          window.history.back();
+          return;
+        }
+
+        // ⭐ แปลข้อความ
+        const title =
+          window.translator?.t("locationCreate.unsavedChanges") ||
+          "Are you sure?";
+        const text =
+          window.translator?.t("locationCreate.unsavedChangesText") ||
+          "You have unsaved changes. Do you want to leave this page?";
+        const yesText =
+          window.translator?.t("locationCreate.yesGoBack") || "Yes, go back";
+        const cancelText = window.translator?.t("common.cancel") || "Cancel";
+
+        Swal.fire({
+          title: title,
+          text: text,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#768e3e",
+          cancelButtonColor: "#aaa",
+          confirmButtonText: yesText,
+          cancelButtonText: cancelText,
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        }).then((result) => {
+          if (result.isConfirmed) {
+            disableBeforeUnload();
+            window.history.back();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

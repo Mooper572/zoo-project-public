@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khon Kaen Zoo - Home</title>
+
+    <link rel="stylesheet" href="./home.css" />
+    <link rel="stylesheet" href="/frontend/user/components/header/header.css" />
+    <link rel="stylesheet" href="/frontend/user/components/navbar/navbar.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  </head>
+
+  <body>
+    <!-- ⭐ Header -->
+    <div id="header"></div>
+
+    <!-- ⭐ Content -->
+    <main id="main-content">
+      <h2 class="section-title" data-translate="latest_news">Latest News</h2>
+      <div id="news-container"></div>
+    </main>
+
+    <!-- ⭐ Slide Panel -->
+    <div id="side-panel"></div>
+
+    <!-- ⭐ Bottom Navigation -->
+    <div id="navbar"></div>
+
+    <!-- ⭐ โหลด translator.js ก่อน -->
+    <script src="/frontend/user/translator/translator.js"></script>
+
+    <!-- Load header + navbar -->
+    <script>
+      // โหลด HEADER
+      fetch("/frontend/user/components/header/header.html")
+        .then((r) => r.text())
+        .then((html) => {
+          document.getElementById("header").innerHTML = html;
+          setupLanguageDropdown();
+        });
+
+      // โหลด NAVBAR
+      fetch("/frontend/user/components/navbar/navbar.html")
+        .then((r) => r.text())
+        .then((html) => {
+          document.getElementById("navbar").innerHTML = html;
+
+          // mark active page
+          const current = document.location.pathname.split("/").pop();
+          document.querySelectorAll("#navbar .nav-item").forEach((item) => {
+            if (item.getAttribute("href") === current) {
+              item.classList.add("active");
+            }
+          });
+        });
+
+      // ⭐ Setup Language Dropdown
+      function setupLanguageDropdown() {
+        const langIcon = document.querySelector(".lang-icon");
+        const dropdown = document.getElementById("languageDropdown");
+        const langOptions = document.querySelectorAll(".lang-option");
+
+        if (!langIcon || !dropdown) return;
+
+        // Toggle dropdown
+        langIcon.addEventListener("click", function (e) {
+          e.stopPropagation();
+          dropdown.classList.toggle("show");
+        });
+
+        // Change language
+        langOptions.forEach(function (option) {
+          option.addEventListener("click", async function () {
+            const lang = this.getAttribute("data-lang");
+            
+            if (typeof loadTranslations === "function") {
+              await loadTranslations(lang); // ⭐ รอให้แปลเสร็จก่อน
+              loadNews(); // แล้วค่อยรีเฟรชข่าว
+            }
+            
+            dropdown.classList.remove("show");
+          });
+        });
+
+        // Close on outside click
+        document.addEventListener("click", function (event) {
+          if (!langIcon.contains(event.target) && !dropdown.contains(event.target)) {
+            dropdown.classList.remove("show");
+          }
+        });
+      }
+    </script>
+
+    <!-- ⭐ JavaScript -->
+    <script>
+      const API_BASE_URL = "http://127.0.0.1:8000/api";
+
+      async function loadNews() {
+        try {
+          const res = await fetch(`${API_BASE_URL}/news`);
+          const data = await res.json();
+          const container = document.getElementById("news-container");
+
+          if (!Array.isArray(data) || data.length === 0) {
+            container.innerHTML = `<p style="text-align:center;" data-translate="no_news">${translate("no_news") || "No news available."}</p>`;
+            return;
+          }
+
+          let html = "";
+          data.forEach((item) => {
+            const title = item.news_name || translate("untitled") || "Untitled";
+            const desc = item.news_description || translate("no_description") || "No description available";
+            const img = item.news_image
+              ? "http://127.0.0.1:8000/" + item.news_image
+              : "http://127.0.0.1:8000/image/default-news.jpg";
+
+            let dateBadge = "";
+            if (item.news_date) {
+              const d = new Date(item.news_date);
+              const day = d.getDate();
+              const currentLang = localStorage.getItem('userLanguage') || 'th';
+              const locale = currentLang === 'th' ? 'th-TH' : 'en-US';
+              const month = d.toLocaleString(locale, { month: "short" });
+              dateBadge = `<div class='date-badge'>${day} ${month}</div>`;
+            }
+
+            const seeDetailText = translate("see_detail") || "See Detail";
+
+            html += `
+              <div class="news-card">
+                <div class="image-wrapper-outer">
+                  <div class="image-wrapper-inner">
+                    <img src="${img}" alt="${title}" />
+                    ${dateBadge}
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div class="card-name">${title}</div>
+                  <div class="card-description">${desc}</div>
+                  <div class="card-actions">
+                    <button class="see-detail-button" onclick="openDetail(${item.news_id})">
+                      ${seeDetailText}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          });
+
+          container.innerHTML = html;
+        } catch (err) {
+          console.error("Error loading news:", err);
+          Swal.fire({
+            icon: "error",
+            title: translate("cannot_load_news") || "Cannot load news",
+            text: translate("check_connection") || "Please check your connection or API status.",
+            confirmButtonColor: "#768e3e",
+            confirmButtonText: translate("confirm") || "OK",
+          });
+        }
+      }
+
+      // เปิด Slide Panel
+      async function openDetail(id) {
+        currentNewsId = id; // ⭐ เก็บ ID ไว้
+        await loadNewsDetail(id);
+      }
+
+      // ⭐ แยก logic การโหลดรายละเอียดออกมา
+      async function loadNewsDetail(id) {
+        const panel = document.getElementById("side-panel");
+        
+        // ถ้ายังไม่เปิด ให้เปิด panel
+        if (!panel.classList.contains("open")) {
+          panel.innerHTML = "";
+          panel.classList.add("open");
+        }
+
+        try {
+          const html = await fetch("/frontend/user/card-home/card-news.html").then((r) => r.text());
+          panel.innerHTML = html;
+
+          // ⭐ แปลภาษาทันทีหลังโหลด HTML
+          if (typeof updatePageTexts === "function") {
+            updatePageTexts();
+          }
+
+          const res = await fetch(`${API_BASE_URL}/news/${id}`);
+          if (!res.ok) throw new Error("Failed to load detail");
+          const data = await res.json();
+
+          document.getElementById("newsImage").src = data.news_image
+            ? `http://127.0.0.1:8000/${data.news_image}`
+            : "http://127.0.0.1:8000/image/no-image.png";
+
+          document.getElementById("newsTitle").textContent =
+            data.news_name || translate("untitled") || "Untitled";
+
+          // ⭐ ใช้ locale ตามภาษาที่เลือก
+          const currentLang = localStorage.getItem('userLanguage') || 'th';
+          const locale = currentLang === 'th' ? 'th-TH' : 'en-US';
+          
+          document.getElementById("newsDate").textContent = data.news_date
+            ? new Date(data.news_date).toLocaleDateString(locale, {
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+              })
+            : "-";
+
+          document.getElementById("newsDescription").textContent =
+            data.news_description || translate("no_description") || "No description available.";
+
+          const closeBtn = panel.querySelector(".btn-close");
+          if (closeBtn) closeBtn.addEventListener("click", () => closePanel());
+        } catch (err) {
+          console.error("Error loading detail:", err);
+          Swal.fire({
+            icon: "error",
+            title: translate("error") || "Error",
+            text: translate("cannot_load_detail") || "Cannot load news detail.",
+            confirmButtonColor: "#768e3e",
+            confirmButtonText: translate("confirm") || "OK",
+          });
+        }
+      }
+
+      function closePanel() {
+        const panel = document.getElementById("side-panel");
+        panel.classList.remove("open");
+        currentNewsId = null; // ⭐ รีเซ็ต ID
+        setTimeout(() => (panel.innerHTML = ""), 300);
+      }
+
+      // รอให้ translations โหลดเสร็จก่อน
+      document.addEventListener("DOMContentLoaded", async () => {
+        // รอให้ translator.js โหลดและ loadTranslations พร้อม
+        if (typeof loadTranslations === "function") {
+          const currentLang = localStorage.getItem('userLanguage') || 'th';
+          await loadTranslations(currentLang);
+        }
+        loadNews();
+      });
+
+      // ⭐ เมื่อเปลี่ยนภาษา ให้อัปเดตข้อมูลใน panel ถ้าเปิดอยู่
+      let currentNewsId = null;
+
+      window.addEventListener("languageChanged", () => {
+        const panel = document.getElementById("side-panel");
+        if (panel.classList.contains("open") && currentNewsId) {
+          // รีโหลดข้อมูลข่าวด้วยภาษาใหม่
+          loadNewsDetail(currentNewsId);
+        }
+      });
+    </script>
+  </body>
+</html>

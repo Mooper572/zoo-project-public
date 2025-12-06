@@ -1,0 +1,658 @@
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  color: #333;
+}
+
+/* FORM WRAPPER */
+.form-wrapper {
+  background: #d3d3d3;
+  height: calc(100vh - 80px);
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.event-form {
+  width: 420px;
+  background: #fff;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* FORM GROUPS */
+.form-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.select-category {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  width: 45%;
+  cursor: pointer;
+}
+
+.select-date {
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  background-color: #f0f0f0;
+  width: 50%;
+  cursor: pointer;
+}
+
+/* IMAGE UPLOAD */
+.image-upload {
+  width: 100%;
+  max-width: 100%;
+  height: 200px;
+  background-color: #d9d9d9;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+.upload-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+
+.upload-placeholder img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* เดิมใช้ cover ให้เปลี่ยนเป็น contain */
+  border-radius: 8px;
+}
+
+.upload-placeholder span,
+#plusIcon {
+  font-size: 48px;
+  color: #888;
+  position: absolute;
+}
+
+/* INFO SECTION */
+.info-section {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  overflow: hidden;
+  margin-top: 15px;
+}
+
+.name-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.star {
+  font-size: 18px;
+  color: #333;
+}
+
+.input-event {
+  flex: 1;
+  padding: 2px 10px;
+  font-size: 16px;
+  font-weight: 600;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+  outline: none;
+  margin-bottom: 2px;
+}
+
+.input-title {
+  margin: 0 0 0 25px;
+  padding: 1px 12px;
+  font-size: 12px;
+  color: #444;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+  outline: none;
+  width: 355px;
+}
+
+/* ✅ LOCATION WRAPPER WITH BORDERS */
+.location-wrapper {
+  border-top: 1px solid #ccc;
+  border-bottom: 1px solid #ccc;
+  margin: 12px 0;
+  padding: 10px 0;
+}
+
+.location-button {
+  text-align: center;
+  color: #444;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.2;
+  margin-bottom: px;
+}
+
+.location-button img {
+  width: 40px;
+  display: block;
+  margin: 5px auto 5px auto;
+}
+
+/* MODAL: location selection */
+#locationModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+}
+
+#locationModal > div {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  max-height: 80vh;
+  overflow-y: auto;
+  width: 360px;
+}
+
+#locationModal h3 {
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+
+#locationModal ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px 0;
+}
+
+#locationModal ul li {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #ddd;
+  transition: background-color 0.2s;
+}
+
+#locationModal ul li:hover {
+  background-color: #f1f1f1;
+}
+
+/* ปุ่ม Close ใน modal */
+#locationModal button {
+  background: #f0f0f0;
+  color: #333;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+/* Hover Effect */
+#locationModal button:hover {
+  background: #ddd; /* เขียวเข้มแบบ theme */
+}
+
+/* ✅ TIME WRAPPER WITH BOTTOM BORDER */
+.time-wrapper {
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 12px;
+  margin-bottom: 5px;
+}
+
+.time-section {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  align-items: center;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.time-section input {
+  width: 112px;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 10px;
+  border: 1px solid #aaa;
+}
+
+/* DESCRIPTION */
+.description {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  margin: 0;
+  padding: 6px 0 80px 0;
+}
+
+.description label {
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.description textarea {
+  flex-grow: 1;
+  resize: none;
+  font-size: 13px;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ACTION BUTTONS */
+.action-buttons {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 20px;
+  z-index: 999;
+}
+
+.confirm,
+.cancel {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 100;
+  border: none;
+  background-color: #f4f4f4;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.2s ease;
+}
+
+.confirm:hover,
+.cancel:hover {
+  background-color: #e0e0e0;
+}
+
+/* SWEET ALERT LOGOUT */
+.custom-logout-popup {
+  width: 390px !important;
+  font-size: 15px;
+  padding: 25px 20px 20px 25px;
+  border-radius: 20px;
+  font-family: "Poppins", sans-serif;
+}
+
+.custom-logout-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.custom-logout-text {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.custom-logout-confirm,
+.custom-logout-cancel {
+  padding: 8px 20px !important;
+  font-size: 14px !important;
+  border-radius: 8px !important;
+  font-family: "Poppins", sans-serif;
+}
+
+/* SWEETALERT - INCOMPLETE FORM STYLE */
+.swal-incomplete-popup {
+  width: 390px !important;
+  font-size: 15px;
+  padding: 25px;
+  border-radius: 20px;
+  font-family: "Poppins", sans-serif;
+}
+
+.swal-incomplete-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.swal-incomplete-text {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.swal-incomplete-button {
+  background-color: #768e3e !important;
+  color: white !important;
+  padding: 8px 20px !important;
+  font-size: 14px !important;
+  border-radius: 8px !important;
+  font-family: "Poppins", sans-serif;
+}
+
+.swal-incomplete-button:hover {
+  background-color: #5e732f !important;
+}
+
+/* SWEETALERT - SUCCESS */
+.swal-success-popup {
+  width: 390px !important;
+  font-size: 15px;
+  padding: 25px;
+  border-radius: 20px;
+  font-family: "Poppins", sans-serif;
+}
+
+.swal-success-title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.swal-success-text {
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.swal-success-button {
+  background-color: #768e3e !important;
+  color: white !important;
+  padding: 8px 20px !important;
+  font-size: 14px !important;
+  border-radius: 8px !important;
+  font-family: "Poppins", sans-serif;
+}
+
+.swal-success-button:hover {
+  background-color: #5e732f !important;
+}
+
+/* ปรับให้เหมือน select ธรรมดา */
+.choices {
+  margin: 10px 0 20px;
+  font-family: inherit;
+}
+
+.choices__inner {
+  border: 1px solid #ccc !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  min-height: auto !important;
+  padding: 6px 8px !important;
+  font-size: 14px !important;
+}
+
+.choices__list--single {
+  padding: 0 !important;
+}
+
+.choices__list--dropdown {
+  border: 1px solid #ccc !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+.choices__input {
+  border: none !important;
+  box-shadow: none !important;
+  padding: 6px 8px !important;
+  font-size: 14px !important;
+}
+
+/* เอาเส้นขอบและ background ของ search ออก */
+.choices__input:focus {
+  outline: none !important;
+}
+
+.location-modal-content {
+  background: white;
+  padding: 25px 30px;
+  border-radius: 10px;
+  min-width: 300px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+.location-modal-content h3 {
+  margin-top: 0;
+}
+.location-modal-content select {
+  width: 100%;
+  margin: 10px 0 20px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+.location-modal-content button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 6px;
+  background: #f0f0f0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.location-modal-content button:hover {
+  background: #ddd;
+}
+
+/* ✅ Fix dropdown ของ Choices.js ให้ออกนอก modal */
+.choices__list--dropdown {
+  position: absolute !important;
+  z-index: 9999 !important;
+}
+
+/* ✅ ให้ modal ปล่อย dropdown ออกมาได้ */
+.location-modal-content,
+.species-modal-content {
+  position: relative;
+  overflow: visible !important;
+}
+
+/* จอเล็ก แสดงได้แค่ 4 อัน */
+@media (max-height: 600px) {
+  .choices__list--dropdown {
+    max-height: 180px !important; /* ~4 items */
+  }
+}
+
+/* จอกลาง แสดงได้ ~6 อัน */
+@media (min-height: 601px) and (max-height: 900px) {
+  .choices__list--dropdown {
+    max-height: 280px !important; /* ~6 items */
+  }
+}
+
+/* จอใหญ่ แสดงได้ ~8-10 อัน */
+@media (min-height: 901px) {
+  .choices__list--dropdown {
+    max-height: 400px !important;
+  }
+}
+
+#speciesSelectedIcon {
+  width: 22px !important; /* ปรับตามที่ต้องการ 24–32px */
+  height: 22px !important;
+  object-fit: contain !important;
+  flex-shrink: 0;
+}
+
+/* จัดแนวให้ไอคอนกับช่องกรอกชื่ออยู่กึ่งกลางแนวตั้ง */
+.input-with-icon {
+  display: flex;
+  align-items: center;
+}
+
+/* ✅ Species Modal */
+#speciesModal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.species-modal-content {
+  background: #fff;
+  padding: 25px 30px;
+  border-radius: 12px;
+  min-width: 450px;
+  max-width: 550px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.species-modal-content h3 {
+  margin-bottom: 18px;
+  font-size: 20px;
+}
+
+.species-modal-content label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: 500;
+}
+
+.species-modal-content select {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 18px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.species-modal-content button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 6px;
+  background: #f0f0f0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.species-modal-content button:hover {
+  background: #ddd;
+}
+
+.species-button {
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  background-color: #f0f0f0;
+  width: 50%;
+  cursor: pointer;
+}
+
+.btn-close {
+  background: none;
+  border: none;
+  font-size: 20px;
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  cursor: pointer;
+}
+
+/* ⭐ Style for modal buttons - จัดปุ่มในแนวนอน */
+.modal-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+/* ⭐ ปุ่ม "No Location yet" - สีเทาเข้ม */
+.no-cage-btn {
+  background-color: #6c6c6c !important;
+  color: white !important;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px !important;
+  font-family: "Poppins", sans-serif;
+  font-weight: 500 !important;
+  transition: background-color 0.2s ease;
+}
+
+.no-cage-btn:hover {
+  background-color: #5a6268 !important;
+}
+
+/* ⭐ เพิ่มใน events-create.css */
+
+/* Style สำหรับปุ่ม + และ − */
+/* ⭐ Style สำหรับปุ่ม + และ − */
+.btn-add-time,
+.btn-remove-time {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background-color: #768e3e;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease;
+  margin-left: 3px;
+}
+
+.btn-add-time:hover {
+  background-color: #5e732f;
+}
+
+.btn-remove-time {
+  background-color: #e74c3c;
+}
+
+.btn-remove-time:hover {
+  background-color: #c0392b;
+}
+
+/* จัดแนวรอบเวลา */
+#timeSlotsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.time-section {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  align-items: center;
+  font-weight: 500;
+  font-size: 14px;
+}

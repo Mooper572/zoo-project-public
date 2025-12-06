@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Khon Kaen Zoo - Create News</title>
+
+    <!-- ✅ CSS -->
+    <link rel="stylesheet" href="news-create.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+
+    <!-- ✅ Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="../../translator/translator.js"></script>
+    <script src="../../components/auth/auth.js"></script>
+    <script src="../../components/header/header.js" defer></script>
+  </head>
+
+  <body>
+    <!-- ✅ Header (โหลดจาก header.html) -->
+    <div id="header"></div>
+
+    <!-- ⭐ ADD FB MODAL CONTAINER -->
+    <div id="feedback-modal-container"></div>
+
+    <!-- ✅ Form -->
+    <div class="form-wrapper">
+      <form
+        class="news-form"
+        id="newsForm"
+        enctype="multipart/form-data"
+        novalidate
+      >
+        <!-- Category + Date -->
+        <div class="form-group">
+          <select
+            class="select-category"
+            name="news_category"
+            id="categorySelect"
+          >
+            <option value="" disabled selected id="categoryPlaceholder">Select category</option>
+          </select>
+          <input
+            class="select-date"
+            id="newsDate"
+            name="news_date"
+            type="text"
+            data-i18n-placeholder="eventsCreate.form.date"
+            placeholder="Select date"
+            readonly
+          />
+        </div>
+
+        <!-- Image Upload -->
+        <div class="image-upload">
+          <label class="upload-placeholder" for="imageInput">
+            <img id="previewImage" src="" alt="Preview" style="display: none" />
+            <span id="plusIcon">+</span>
+          </label>
+          <input
+            id="imageInput"
+            type="file"
+            name="image"
+            accept="image/*"
+            style="display: none"
+          />
+        </div>
+
+        <!-- Info Section -->
+        <div class="info-section">
+          <div class="name-block">
+            <div class="star">★</div>
+            <input
+              class="input-event"
+              type="text"
+              name="news_name"
+              data-i18n-placeholder="newsCreate.form.titlePlaceholder"
+              placeholder="News headline"
+            />
+          </div>
+
+          <!-- 📅 Date Display -->
+          <div
+            id="newsDateDisplay"
+            style="color: #555; font-size: 14px; margin: 4px 0 10px 24px"
+          ></div>
+
+          <hr class="divider" />
+
+          <!-- Description -->
+          <div class="description">
+            <label data-i18n="locations.description">Description</label>
+            <textarea
+              name="news_description"
+              data-i18n-placeholder="newsCreate.form.contentPlaceholder"
+              placeholder="Description"
+            ></textarea>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-buttons">
+            <button class="confirm" type="submit">✓</button>
+            <button class="cancel" type="button" id="backBtn">⟳</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- ✅ JavaScript -->
+    <script>
+      // ✅ CONFIG
+      const API_BASE = "http://localhost:8000/api";
+
+      // ---------------- Header + Role Control ----------------
+      document.addEventListener("DOMContentLoaded", async () => {
+        checkLogin();
+
+        /* ===========================
+     1) โหลด Header
+  ============================*/
+        try {
+          const html = await fetch("../../components/header/header.html").then(
+            (r) => r.text()
+          );
+          document.getElementById("header").innerHTML = html;
+
+          // ⭐ รอให้ DOM update
+          await new Promise((resolve) => setTimeout(resolve, 100));
+
+          // ⭐ เรียกใช้ initializeHeaderAfterLoad
+          if (typeof window.initializeHeaderAfterLoad === "function") {
+            console.log(
+              "📌 Calling initializeHeaderAfterLoad from news-create.html"
+            );
+            await window.initializeHeaderAfterLoad();
+          } else {
+            console.warn("⚠️ Fallback to manual init");
+            if (window.initializeHeaderUser) initializeHeaderUser();
+            if (window.checkLogin) checkLogin();
+            if (window.renderHeaderByRole) renderHeaderByRole();
+            if (window.checkRoleAndNav) checkRoleAndNav();
+          }
+        } catch (err) {
+          console.warn("Header load failed:", err);
+        }
+
+        /* ===========================
+     ⭐ 2) รอให้ translator พร้อม
+  ============================*/
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+            console.log('✅ Translator ready in news-create page');
+            
+            // อัปเดท DOM elements ครั้งแรก
+            window.translator.updateDOM();
+            
+            // Subscribe เพื่อฟังการเปลี่ยนภาษา
+            window.translator.subscribe((lang) => {
+              console.log('🌐 Language changed in news-create page:', lang);
+              updateUITexts();
+            });
+          } catch (err) {
+            console.warn('⚠️ Translator not ready:', err);
+          }
+        }
+
+        /* ===========================
+     3) โหลด Feedback Modal HTML
+  ============================*/
+        const fbHtml = await fetch(
+          "/frontend/admin/components/feedback/fb-comment.html"
+        )
+          .then((r) => r.text())
+          .catch(() => "");
+
+        if (fbHtml) {
+          document.getElementById("feedback-modal-container").innerHTML =
+            fbHtml;
+        }
+
+        /* ===========================
+     ⭐ 4) โหลด Feedback Modal JS
+  ============================*/
+        const fbScript = document.createElement("script");
+        fbScript.src = "/frontend/admin/components/feedback/fb-comment.js";
+        fbScript.onload = () => {
+          console.log("🔥 Feedback Modal Ready — INIT NOW");
+          if (typeof initFeedbackModal === "function") {
+            initFeedbackModal();
+          }
+        };
+        document.body.appendChild(fbScript);
+
+        // ---------------- Role Control ----------------
+        const role = sessionStorage.getItem("role");
+
+        if (role !== "NEWS_ADMIN" && role !== "SUPER_ADMIN") {
+          // ❌ ซ่อนปุ่มบันทึก (✓)
+          const confirmBtn = document.querySelector(".confirm");
+          if (confirmBtn) confirmBtn.style.display = "none";
+
+          // 🔄 เปลี่ยนปุ่ม Cancel ให้เป็น Back
+          const cancelBtn = document.querySelector(".cancel");
+          if (cancelBtn) {
+            cancelBtn.textContent = "⟳";
+            cancelBtn.onclick = () => {
+              window.location.href = "news.html";
+            };
+          }
+
+          // 🔒 Lock ทุก input / textarea / select
+          document.querySelectorAll("input, textarea, select").forEach((el) => {
+            el.setAttribute("disabled", "true");
+          });
+
+          // ❌ กันไม่ให้ submit form
+          const newsForm = document.getElementById("newsForm");
+          if (newsForm) {
+            newsForm.addEventListener("submit", (e) => {
+              e.preventDefault();
+              return false;
+            });
+          }
+        }
+      });
+
+      // ⭐ ฟังก์ชันอัปเดทข้อความ UI
+      function updateUITexts() {
+        if (!window.translator) return;
+        
+        // อัปเดท DOM elements
+        window.translator.updateDOM();
+        
+        // อัปเดท category select
+        updateCategorySelect();
+      }
+
+      // ⭐ อัปเดท Category select ทั้งหมด
+      function updateCategorySelect() {
+        if (!window.translator) return;
+        
+        const categorySelect = document.getElementById('categorySelect');
+        if (!categorySelect) return;
+        
+        // เก็บค่าที่เลือกไว้
+        const currentValue = categorySelect.value;
+        
+        // อัปเดท placeholder option
+        const placeholderOption = document.getElementById('categoryPlaceholder');
+        if (placeholderOption) {
+          placeholderOption.textContent = window.translator.t('newsCreate.form.selectCategory');
+        }
+        
+        // อัปเดทชื่อหมวดหมู่ทั้งหมด
+        const options = categorySelect.querySelectorAll('option[value]:not([value=""])');
+        options.forEach(option => {
+          const value = option.value;
+          const translationKey = getCategoryTranslationKey(value);
+          if (translationKey) {
+            option.textContent = window.translator.t(translationKey);
+          }
+        });
+        
+        // คืนค่าที่เลือกไว้
+        if (currentValue) {
+          categorySelect.value = currentValue;
+        }
+      }
+
+      // ⭐ แปล category key
+      function getCategoryTranslationKey(category) {
+        const categoryMap = {
+          'Announcements': 'news.announcements',
+          'Activities': 'news.activities',
+          'Rewards': 'news.rewards',
+          'Animals': 'news.animalsCategory'
+        };
+        return categoryMap[category] || null;
+      }
+
+      // ---------------- Utilities ----------------
+      const $ = (sel) => document.querySelector(sel);
+      const $$ = (sel) => document.querySelectorAll(sel);
+
+      const imageInput = document.getElementById("imageInput");
+      const previewImage = document.getElementById("previewImage");
+      const plusIcon = document.getElementById("plusIcon");
+
+      const queryParams = new URLSearchParams(window.location.search);
+      const newsId = queryParams.get("id");
+
+      // Dirty state
+      let initialState = null;
+      let dirtyFlag = false;
+      let beforeUnloadHandler = null;
+
+      function getFormState() {
+        return {
+          category: document.getElementById("categorySelect")?.value || "",
+          date: document.getElementById("newsDate")?.value || "",
+          name: document.querySelector("input[name='news_name']")?.value || "",
+          desc: document.querySelector("textarea[name='news_description']")?.value || "",
+          image:
+            imageInput.files && imageInput.files.length > 0
+              ? imageInput.files[0].name
+              : previewImage.getAttribute("src") || "",
+        };
+      }
+
+      function isDirty() {
+        if (!initialState) return false;
+        const now = getFormState();
+        return JSON.stringify(now) !== JSON.stringify(initialState);
+      }
+
+      function markDirtyIfChanged() {
+        dirtyFlag = isDirty();
+      }
+
+      function enableBeforeUnload() {
+        if (beforeUnloadHandler) return;
+        beforeUnloadHandler = (e) => {
+          if (dirtyFlag) {
+            e.preventDefault();
+            e.returnValue = "";
+          }
+        };
+        window.addEventListener("beforeunload", beforeUnloadHandler);
+      }
+
+      function disableBeforeUnload() {
+        if (!beforeUnloadHandler) return;
+        window.removeEventListener("beforeunload", beforeUnloadHandler);
+        beforeUnloadHandler = null;
+      }
+
+      // ---------------- Date display ----------------
+      function updateDateDisplay(dateStr) {
+        const display = document.getElementById("newsDateDisplay");
+        if (!dateStr) {
+          display.textContent = "";
+          return;
+        }
+        const dateObj = new Date(dateStr);
+        const yyyy = dateObj.getFullYear();
+        const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+        const dd = String(dateObj.getDate()).padStart(2, "0");
+        display.innerHTML = `
+          <img src="../../../public/image/icon-calender.png" alt="Calendar">
+          ${yyyy}-${mm}-${dd}
+        `;
+      }
+
+      // ---------------- Date Picker ----------------
+      const newsCalendar = flatpickr("#newsDate", {
+        dateFormat: "Y-m-d",
+        allowInput: true,
+        onChange: function (selectedDates, dateStr) {
+          updateDateDisplay(dateStr);
+          markDirtyIfChanged();
+        },
+        onClose: function () {
+          markDirtyIfChanged();
+        },
+      });
+
+      // ---------------- Image preview ----------------
+      imageInput.addEventListener("change", function () {
+        const file = this.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            previewImage.src = e.target.result;
+            previewImage.style.display = "block";
+            plusIcon.style.display = "none";
+            markDirtyIfChanged();
+          };
+          reader.readAsDataURL(file);
+        } else {
+          previewImage.src = "";
+          previewImage.style.display = "none";
+          plusIcon.style.display = "block";
+          markDirtyIfChanged();
+        }
+      });
+
+      // ---------------- Load categories + init values ----------------
+      (async function bootstrap() {
+        // ⭐ รอให้ translator พร้อมก่อนทำอะไร (รอนานขึ้น)
+        if (window.translator) {
+          await window.translator.waitUntilReady();
+          // รอเพิ่มอีกนิดเพื่อให้แน่ใจว่า translations โหลดเสร็จ
+          await new Promise(resolve => setTimeout(resolve, 200));
+          console.log('✅ Translator ready, current language:', window.translator.getCurrentLanguage());
+          console.log('✅ Testing translation:', window.translator.t('news.announcements'));
+        } else {
+          console.warn('⚠️ Translator not found on window object');
+        }
+
+        // โหลด categories จาก API
+        const categories = await fetch(`${API_BASE}/news/categories`, {
+          headers: getAuthHeaders(),
+        })
+          .then((res) => res.json())
+          .catch(() => []);
+        
+        console.log('📌 Categories loaded:', categories);
+        
+        const select = document.getElementById("categorySelect");
+        
+        // เพิ่ม categories เข้า select
+        categories.forEach((cat) => {
+          const option = document.createElement("option");
+          option.value = cat;
+          
+          // ⭐ แปลภาษาทันทีตอนเพิ่ม option
+          const translationKey = getCategoryTranslationKey(cat);
+          if (translationKey && window.translator) {
+            const translated = window.translator.t(translationKey);
+            option.textContent = translated;
+            console.log(`🔄 Translating ${cat} -> ${translationKey} -> ${translated}`);
+          } else {
+            option.textContent = cat; // fallback เป็นภาษาอังกฤษ
+            console.log(`⚠️ No translation for ${cat}`);
+          }
+          
+          select.appendChild(option);
+        });
+
+        // ⭐ อัปเดท placeholder ด้วย
+        const placeholderOption = document.getElementById('categoryPlaceholder');
+        if (placeholderOption && window.translator) {
+          const placeholderText = window.translator.t('newsCreate.form.selectCategory');
+          placeholderOption.textContent = placeholderText;
+          console.log('🔄 Placeholder translated to:', placeholderText);
+        }
+
+        if (!newsId) {
+          const today = new Date();
+          const yyyy = today.getFullYear();
+          const mm = String(today.getMonth() + 1).padStart(2, "0");
+          const dd = String(today.getDate()).padStart(2, "0");
+          const todayStr = `${yyyy}-${mm}-${dd}`;
+          document.getElementById("newsDate").value = todayStr;
+          updateDateDisplay(todayStr);
+        } else {
+          await loadNews(newsId);
+        }
+
+        initialState = getFormState();
+        dirtyFlag = false;
+
+        // ✅ แก้ไขส่วนนี้ - ใช้ $$ แทน $
+        ["change", "input"].forEach((evt) => {
+          $$("input, textarea, select").forEach((el) => {
+            el.addEventListener(evt, markDirtyIfChanged);
+          });
+        });
+
+        // ⭐ เพิ่ม event listener สำหรับปุ่ม Back
+        const backBtn = document.getElementById("backBtn");
+        if (backBtn) {
+          backBtn.addEventListener("click", handleGoBack);
+        }
+
+        enableBeforeUnload();
+      })();
+
+      // ---------------- Load existing news ----------------
+      async function loadNews(id) {
+        try {
+          const res = await fetch(`${API_BASE}/news/${id}`, {
+            headers: getAuthHeaders(),
+          });
+          if (!res.ok) throw new Error("Failed to load news");
+          const data = await res.json();
+
+          document.querySelector("input[name='news_name']").value =
+            data.news_name || "";
+          document.querySelector("textarea[name='news_description']").value =
+            data.news_description || "";
+          document.getElementById("categorySelect").value =
+            data.news_category || "";
+
+          const formattedDate = new Date(data.news_date);
+          newsCalendar.setDate(formattedDate, true, "Y-m-d");
+          updateDateDisplay(
+            `${formattedDate.getFullYear()}-${String(
+              formattedDate.getMonth() + 1
+            ).padStart(2, "0")}-${String(formattedDate.getDate()).padStart(
+              2,
+              "0"
+            )}`
+          );
+
+          if (data.news_image) {
+            previewImage.src = `http://localhost:8000/${data.news_image}`;
+            previewImage.style.display = "block";
+            plusIcon.style.display = "none";
+          } else {
+            previewImage.src = "";
+            previewImage.style.display = "none";
+            plusIcon.style.display = "block";
+          }
+        } catch (err) {
+          const errorTitle = window.translator?.t('common.error') || 'Error';
+          const errorText = window.translator?.t('notifications.loadError') || 'Failed to load news data';
+          Swal.fire(errorTitle, errorText, "error");
+        }
+      }
+
+      // ---------------- Helper: show error ----------------
+      function showRequiredError() {
+        const title = window.translator?.t('common.warning') || 'Something went wrong';
+        const text = window.translator?.t('validation.requiredField') || 'Please complete all required fields';
+        const confirmText = window.translator?.t('common.confirm') || 'OK';
+        
+        return Swal.fire({
+          icon: "warning",
+          title: title,
+          text: text,
+          confirmButtonText: confirmText,
+          customClass: {
+            popup: "swal-incomplete-popup",
+            title: "swal-incomplete-title",
+            htmlContainer: "swal-incomplete-text",
+            confirmButton: "swal-incomplete-button",
+          },
+        });
+      }
+
+      // ---------------- Submit form ----------------
+      document
+        .getElementById("newsForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const requiredFields = [
+            "categorySelect",
+            "newsDate",
+            "news_name",
+            "news_description",
+            "imageInput",
+          ];
+
+          for (const idOrName of requiredFields) {
+            const el =
+              document.getElementById(idOrName) ||
+              document.querySelector(`[name='${idOrName}']`);
+
+            if (idOrName === "imageInput") {
+              const hasNewImage =
+                imageInput.files && imageInput.files.length > 0;
+              const hasExisting = !!previewImage.getAttribute("src");
+
+              if (!newsId && !hasNewImage) return showRequiredError();
+              if (newsId && !hasNewImage && !hasExisting)
+                return showRequiredError();
+            } else {
+              if (!el || !String(el.value).trim()) {
+                return showRequiredError();
+              }
+            }
+          }
+
+          // ✅ ผ่าน validation → ไปต่อ
+          const confirmTitle = newsId 
+            ? (window.translator?.t('locationCreate.confirmUpdate') || 'Confirm update?')
+            : (window.translator?.t('locationCreate.confirmCreate') || 'Confirm create?');
+          const confirmText = newsId
+            ? (window.translator?.t('locationCreate.confirmUpdateText') || 'Are you sure you want to update this news?')
+            : (window.translator?.t('locationCreate.confirmCreateText') || 'Are you sure you want to create this news?');
+          const yesText = window.translator?.t('common.confirm') || 'Yes, confirm';
+          const cancelText = window.translator?.t('common.cancel') || 'Cancel';
+          
+          Swal.fire({
+            title: confirmTitle,
+            text: confirmText,
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: yesText,
+            cancelButtonText: cancelText,
+            confirmButtonColor: "#768e3e",
+            cancelButtonColor: "#aaa",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              cancelButton: "custom-logout-cancel",
+              htmlContainer: "custom-logout-text",
+            },
+          }).then(async (result) => {
+            if (result.isConfirmed) {
+              const formData = new FormData(this);
+              const method = newsId ? "PATCH" : "POST";
+              const url = newsId
+                ? `${API_BASE}/news/${newsId}`
+                : `${API_BASE}/news`;
+
+              const res = await fetch(url, {
+                method,
+                headers: getAuthHeaders(),
+                body: formData,
+              });
+
+              if (res.ok) {
+                disableBeforeUnload();
+                dirtyFlag = false;
+
+                const successTitle = window.translator?.t('common.success') || 'Success';
+                const successText = newsId
+                  ? (window.translator?.t('newsCreate.success') || 'News updated successfully')
+                  : (window.translator?.t('newsCreate.success') || 'News created successfully');
+                const okText = window.translator?.t('common.confirm') || 'OK';
+                
+                Swal.fire({
+                  icon: "success",
+                  title: successTitle,
+                  text: successText,
+                  confirmButtonText: okText,
+                  customClass: {
+                    popup: "swal-success-popup",
+                    title: "swal-success-title",
+                    htmlContainer: "swal-success-text",
+                    confirmButton: "swal-success-button",
+                  },
+                }).then(() => {
+                  window.location.href = "news.html";
+                });
+              } else {
+                const errorTitle = window.translator?.t('common.error') || 'Error';
+                const errorText = window.translator?.t('newsCreate.error') || 'Could not save';
+                Swal.fire(errorTitle, errorText, "error");
+              }
+            }
+          });
+        });
+
+      // ⭐ ---------------- Back behavior (เหมือน events) ----------------
+      function handleGoBack() {
+        if (!initialState || !isDirty()) {
+          return window.history.back();
+        }
+        
+        const title = window.translator?.t('locationCreate.unsavedChanges') || 'Are you sure?';
+        const text = window.translator?.t('locationCreate.unsavedChangesText') || 'You have unsaved changes. Do you want to leave this page?';
+        const yesText = window.translator?.t('locationCreate.yesGoBack') || 'Yes, go back';
+        const cancelText = window.translator?.t('common.cancel') || 'Cancel';
+        
+        Swal.fire({
+          title: title,
+          text: text,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#768e3e",
+          cancelButtonColor: "#aaa",
+          confirmButtonText: yesText,
+          cancelButtonText: cancelText,
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        }).then((result) => {
+          if (result.isConfirmed) {
+            disableBeforeUnload();
+            window.history.back();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

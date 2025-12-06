@@ -1,0 +1,62 @@
+<link rel="stylesheet" href="/frontend/admin/components/card/card-event.css" />
+
+<body>
+  <!-- Wrapper -->
+  <div class="form-wrapper">
+    <div class="event-form" style="width:410px;max-height:90vh;overflow-y:auto;">
+      <!-- Image Upload -->
+      <div class="image-upload">
+        <img id="eventImage" src="/image/no-image.png" alt="Event Image" />
+        <button type="button" class="btn-close">×</button>
+        <div id="dateBadge" class="date-badge">Date</div>
+      </div>
+
+      <!-- Info Section -->
+      <div class="info-section">
+        <!-- Name -->
+        <div class="name-block">
+          <div class="star">★</div>
+          <div id="eventName" class="event-name">Event name</div>
+        </div>
+
+        <!-- Title -->
+        <div id="eventTitle" class="event-title">Event subtitle</div>
+
+        <!-- Location -->
+        <div class="location-wrapper">
+          <div class="location-button">
+            <img src="/image/location-icon.png" alt="Choose location" />
+            <div id="eventLocation" data-i18n-prefix="modals.selected">Selected: Unknown</div>
+          </div>
+        </div>
+
+        <!-- ✅ Time Slots (หลายรอบ) -->
+        <div class="time-wrapper">
+          <label class="time-label" data-i18n="events.hours">Hours</label>
+          <div id="timeSlotsContainer">
+            <!-- รอบเวลาจะถูกเพิ่มที่นี่โดย JavaScript -->
+            <div class="time-section">
+              <span>07:30 PM</span>
+              <span data-i18n="timeSlots.to">to</span>
+              <span>10:30 PM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="description">
+          <label data-i18n="locations.description">Description</label>
+          <p id="eventDesc" class="event-description">
+            Description goes here...
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons">
+        <button type="button" class="btn-prev">←</button>
+        <button type="button" class="btn-next">→</button>
+      </div>
+    </div>
+  </div>
+</body>

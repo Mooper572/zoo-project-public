@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khon Kaen Zoo - Settings</title>
+
+    <link rel="stylesheet" href="./setting.css" />
+    <link rel="stylesheet" href="/frontend/user/components/header/header.css" />
+    <link rel="stylesheet" href="/frontend/user/components/navbar/navbar.css" />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  </head>
+
+  <body>
+    <!-- HEADER -->
+    <div id="header"></div>
+
+    <!-- ⭐ SLIDE PANEL -->
+    <div id="feedbackSlide"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="settings-container">
+      <h2 class="page-title" data-translate="settings">Settings</h2>
+
+      <!-- USER CARD -->
+      <div class="user-box">
+        <img
+          src="http://127.0.0.1:8000/image/user-icon.png"
+          alt="Guest"
+          class="user-icon"
+        />
+        <span class="username" data-translate="guest">Guest</span>
+      </div>
+
+      <!-- Help Section -->
+      <section class="section">
+        <h3 class="section-title" data-translate="help_other_info">Help & Other Information</h3>
+
+        <div class="item" onclick="goTo('contact.html')">
+          <div class="left">
+            <img
+              src="http://127.0.0.1:8000/image/zoo-contact.png"
+              class="icon"
+            />
+            <span class="title" data-translate="zoo_contact">Zoo Contact</span>
+          </div>
+          <img
+            src="http://127.0.0.1:8000/image/setting-arrow.png"
+            class="arrow"
+          />
+        </div>
+
+        <div class="item-divider"></div>
+
+        <div class="item" onclick="goTo('terms.html')">
+          <div class="left">
+            <img
+              src="http://127.0.0.1:8000/image/term-policy.png"
+              class="icon"
+            />
+            <span class="title" data-translate="term_policy">Term & Policy</span>
+          </div>
+          <img
+            src="http://127.0.0.1:8000/image/setting-arrow.png"
+            class="arrow"
+          />
+        </div>
+      </section>
+
+      <!-- Feedback Section -->
+      <section class="section">
+        <h3 class="feedback-title" data-translate="feedback">Feedback</h3>
+
+        <div class="item" onclick="goTo('feedback.html')">
+          <div class="left">
+            <img src="http://127.0.0.1:8000/image/feedback.png" class="icon" />
+            <span class="feedback" data-translate="feedback">Feedback</span>
+          </div>
+          <img
+            src="http://127.0.0.1:8000/image/setting-arrow.png"
+            class="arrow"
+          />
+        </div>
+      </section>
+    </main>
+
+    <!-- NAVBAR -->
+    <div id="navbar"></div>
+
+    <!-- ⭐ โหลด translator.js ก่อน -->
+    <script src="/frontend/user/translator/translator.js"></script>
+
+    <!-- Load header + navbar -->
+    <script>
+      /* ========== LOAD HEADER ========== */
+      fetch("/frontend/user/components/header/header.html")
+        .then((r) => r.text())
+        .then((html) => {
+          document.getElementById("header").innerHTML = html;
+          setupLanguageDropdown();
+        });
+
+      /* ========== LOAD NAVBAR ========== */
+      fetch("/frontend/user/components/navbar/navbar.html")
+        .then((r) => r.text())
+        .then((html) => {
+          document.getElementById("navbar").innerHTML = html;
+
+          const current = document.location.pathname.split("/").pop();
+          document.querySelectorAll("#navbar .nav-item").forEach((item) => {
+            if (item.getAttribute("href") === current) {
+              item.classList.add("active");
+            }
+          });
+        });
+
+      /* ⭐ Setup Language Dropdown */
+      function setupLanguageDropdown() {
+        const langIcon = document.querySelector(".lang-icon");
+        const dropdown = document.getElementById("languageDropdown");
+        const langOptions = document.querySelectorAll(".lang-option");
+
+        if (!langIcon || !dropdown) return;
+
+        langIcon.addEventListener("click", function (e) {
+          e.stopPropagation();
+          dropdown.classList.toggle("show");
+        });
+
+        langOptions.forEach(function (option) {
+          option.addEventListener("click", async function () {
+            const lang = this.getAttribute("data-lang");
+            
+            if (typeof loadTranslations === "function") {
+              await loadTranslations(lang);
+            }
+            
+            dropdown.classList.remove("show");
+          });
+        });
+
+        document.addEventListener("click", function (event) {
+          if (!langIcon.contains(event.target) && !dropdown.contains(event.target)) {
+            dropdown.classList.remove("show");
+          }
+        });
+      }
+
+      /* ⭐ โหลดภาษาเมื่อหน้าโหลด */
+      document.addEventListener("DOMContentLoaded", async () => {
+        if (typeof loadTranslations === "function") {
+          const currentLang = localStorage.getItem('userLanguage') || 'th';
+          await loadTranslations(currentLang);
+        }
+      });
+
+      /* ⭐ goTo() ปรับใหม่ รองรับ 3 หน้า slide */
+      function goTo(page) {
+        if (page === "feedback.html") return openFeedbackSlide();
+        if (page === "contact.html") return openContactSlide();
+        if (page === "terms.html") return openTermsSlide();
+        window.location.href = page;
+      }
+
+      /* ⭐ เปิด Feedback Slide */
+      function openFeedbackSlide() {
+        fetch("/frontend/user/card-setting/feedback.html")
+          .then((r) => r.text())
+          .then((html) => {
+            const panel = document.getElementById("feedbackSlide");
+            panel.innerHTML = html;
+            panel.classList.add("active");
+
+            // ⭐ แปลภาษาทันทีหลังโหลด HTML
+            if (typeof updatePageTexts === "function") {
+              updatePageTexts();
+            }
+
+            if (!window.feedbackJsLoaded) {
+              const script = document.createElement("script");
+              script.src = "/frontend/user/card-setting/feedback.js";
+              document.body.appendChild(script);
+
+              script.onload = () => {
+                initRating();
+                initSubmit();
+              };
+
+              window.feedbackJsLoaded = true;
+            } else {
+              initRating();
+              initSubmit();
+            }
+          });
+      }
+
+      /* ⭐ เปิด Contact Slide */
+      function openContactSlide() {
+        fetch("/frontend/user/card-setting/contact.html")
+          .then((r) => r.text())
+          .then((html) => {
+            const panel = document.getElementById("feedbackSlide");
+            panel.innerHTML = html;
+            panel.classList.add("active");
+
+            // ⭐ แปลภาษาทันทีหลังโหลด HTML
+            if (typeof updatePageTexts === "function") {
+              updatePageTexts();
+            }
+
+            if (!window.contactCssLoaded) {
+              const link = document.createElement("link");
+              link.rel = "stylesheet";
+              link.href = "/frontend/user/card-setting/contact.css";
+              document.head.appendChild(link);
+              window.contactCssLoaded = true;
+            }
+          });
+      }
+
+      /* ⭐ เปิด Terms & Policy Slide */
+      function openTermsSlide() {
+        fetch("/frontend/user/card-setting/terms-policy.html")
+          .then((r) => r.text())
+          .then((html) => {
+            const panel = document.getElementById("feedbackSlide");
+            panel.innerHTML = html;
+            panel.classList.add("active");
+
+            // ⭐ แปลภาษาทันทีหลังโหลด HTML
+            if (typeof updatePageTexts === "function") {
+              updatePageTexts();
+            }
+
+            if (!window.termsCssLoaded) {
+              const link = document.createElement("link");
+              link.rel = "stylesheet";
+              link.href = "/frontend/user/card-setting/terms-policy.css";
+              document.head.appendChild(link);
+              window.termsCssLoaded = true;
+            }
+          });
+      }
+
+      /* ⭐ ปิด Slide Panel */
+      function closeFeedbackSlide() {
+        const panel = document.getElementById("feedbackSlide");
+        panel.classList.remove("active");
+
+        setTimeout(() => {
+          panel.innerHTML = "";
+        }, 300);
+      }
+
+      /* ⭐ เมื่อเปลี่ยนภาษา ให้อัปเดตข้อความใน slide ถ้าเปิดอยู่ */
+      window.addEventListener("languageChanged", () => {
+        const panel = document.getElementById("feedbackSlide");
+        if (panel.classList.contains("active") && typeof updatePageTexts === "function") {
+          updatePageTexts();
+        }
+      });
+    </script>
+  </body>
+</html>

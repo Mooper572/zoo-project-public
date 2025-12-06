@@ -1,0 +1,450 @@
+/* RESET & BASE */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  background: #fff;
+  color: #333;
+}
+
+/* PAGE TITLE */
+.page-title {
+  text-align: center;
+  padding: 30px 0;
+  height: 50px;
+  flex-shrink: 0;
+}
+.page-title h2 {
+  font-size: 24px;
+  font-weight: 500;
+  color: #333;
+  line-height: 1;
+}
+
+/* ADD BUTTON */
+.add-button {
+  position: absolute;
+  right: 40px;
+  top: 60%;
+  transform: translateY(-50%);
+  font-size: 30px;
+  font-weight: 400;
+  color: #333;
+  background: transparent;
+  border: 2px solid #555;
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.2s ease;
+}
+.add-button:hover {
+  background: #eee;
+}
+
+/* MAIN */
+main {
+  display: flex;
+  height: calc(100vh - 130px);
+  overflow: hidden;
+}
+
+/* SIDEBAR */
+aside {
+  width: 240px;
+  padding: 20px;
+  border-right: 1px solid #d3d1d1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: hidden;
+}
+.filter-section h4 {
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 500;
+}
+.filter-section label {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.filter-section input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #768e3e;
+}
+.all-option span {
+  font-weight: 500;
+  color: #768e3e;
+}
+hr {
+  border: none;
+  border-bottom: 1px solid #d3d1d1;
+}
+
+/* STATS */
+.stats {
+  margin-top: auto;
+  padding-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.stat-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  background: #fff;
+}
+.stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #d3d1d1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+.stat-text small {
+  font-size: 11px;
+  color: #333;
+}
+.stat-text strong {
+  display: block;
+  font-size: 16px;
+  color: #333;
+}
+
+/* MAP AREA */
+.map-area {
+  flex: 1;
+  padding: 30px 30px 40px;
+  overflow: hidden;
+  position: relative;   
+}
+.map-placeholder {
+  width: 100%;
+  height: 100%;
+  background: #e9ecef;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+}
+
+#map {
+  width: 100%;
+  height: 100%;
+  background: #e9ecef;
+  border-radius: 10px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  main {
+    flex-direction: column;
+    height: calc(100vh - 130px);
+  }
+  aside {
+    width: 100%;
+    height: 200px;
+    border-right: none;
+    border-bottom: 1px solid #d3d1d1;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* แจ้งเตือนบนแผนที่ */
+.map-alert {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #7a5530;
+  background: #fff9e9;
+  border: 1px solid #f0d8aa;
+  padding: 8px 10px;
+  border-radius: 10px;
+  display: none;
+}
+
+/* info balloon */
+.kkz-popup {
+  position: absolute;
+  transform: translate(-50%, -110%);
+  background: #768e3e;
+  color: #fff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 300px;
+  min-height: 90px;
+  font-family: Poppins, system-ui;
+  z-index: 999;
+}
+.kkz-popup:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 20px;
+  height: 12px;
+  background: #768e3e;
+  transform: translate(-50%, -1px);
+  clip-path: polygon(50% 100%, 0 0, 100% 0);
+}
+.kkz-popup img {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e8eddc;
+}
+.kkz-popup .text {
+  display: flex;
+  flex-direction: column;
+  margin-left: 6px;
+}
+.kkz-popup .title {
+  font-weight: 600;
+  margin: 0;
+  font-size: 15px;
+}
+.kkz-popup .sub {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.actions button svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor; /* ⭐ ใช้ตามสีของปุ่ม */
+}
+
+.actions {
+  position: absolute;
+  right: -195px; /* ปรับระยะให้ใกล้ popup */
+  top: -53px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 9999; /* ⭐ บังคับให้อยู่เหนือ popup */
+}
+
+/* ปุ่มปกติ */
+.actions button {
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 50%;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease-in-out;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  color: #333; /* ⭐ สีไอคอนตอนปกติ */
+}
+
+/* Hover effect */
+.actions button:hover {
+  transform: scale(1.2);
+  border: none;
+}
+
+/* Hover สี */
+.actions .edit-btn:hover {
+  background-color: #758e3a; /* เขียว */
+  color: #fff; /* ⭐ ทำให้ stroke กลายเป็นขาว */
+}
+
+.actions .delete-btn:hover {
+  background-color: #ef5959; /* แดง */
+  color: #fff; /* ⭐ ทำให้ stroke กลายเป็นขาว */
+}
+
+.kkz-popup-wrap {
+  position: relative;
+  pointer-events: auto;
+} /* รับอีเวนต์ */
+.kkz-toggle {
+  position: absolute;
+  left: -150px;
+  top: -135px;
+  z-index: 2147483647; /* สูงมากๆ */
+  pointer-events: auto !important;
+}
+.kkz-switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+}
+.kkz-switch input {
+  position: absolute;
+  opacity: 0;
+  inset: 0; /* ครอบพื้นที่เต็มสวิตช์ */
+  cursor: pointer;
+  z-index: 2;
+}
+.kkz-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  z-index: 1;
+  background: #6c6c6c;
+  border-radius: 20px;
+  transition: 0.2s;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  border: 1px solid #ccc;
+
+  display: flex; /* ✅ ใช้ flexbox */
+  align-items: center; /* ✅ จัดให้อยู่ตรงกลางแนวตั้ง */
+  padding: 0 3px; /* ✅ เว้นขอบซ้าย-ขวา */
+  box-sizing: border-box; /* ✅ ป้องกัน overflow */
+}
+
+.kkz-slider:before {
+  content: "";
+  height: 20px;
+  width: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+
+/* เมื่อเปิด (checked) → ขยับไปขวา */
+.kkz-switch input:checked + .kkz-slider:before {
+  transform: translateX(20px);
+  background: #6c6c6c; /* หรือสีที่ต้องการ */
+}
+
+.kkz-switch input:checked + .kkz-slider {
+  background: #ffffff;
+}
+
+/* SEARCH */
+.custom-search-box {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 999px;
+  padding: 12px 22px;
+  width: 300px; /* ปรับได้ตามใจ */
+  border: 1px solid #e5e5e5; /* กันไว้ ถ้าเงาไม่ขึ้น */
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.custom-search-img {
+  width: 16px;
+  height: 16px;
+  margin-right: 10px;
+  object-fit: contain;
+  opacity: 0.6;
+}
+
+.custom-search-input {
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: #666;
+  width: 100%;
+  background-color: transparent;
+}
+
+.kkz-reset-control {
+  margin: 10px;
+}
+
+.kkz-reset-btn {
+  border: none;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 2px 6px;
+}
+
+.kkz-reset-btn:hover {
+  background: #efefef;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+}
+
+@media (max-width: 640px) {
+  .custom-search-box {
+    width: 200px;
+  }
+}
+
+#location-details {
+  position: absolute;
+  top: 20px;    
+  left: 20px;
+  bottom: 20px; 
+  z-index: 10;
+  background: transparent;
+  border-radius: 10px;
+  padding: 0;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.2);
+
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+#location-details .card-event,
+#location-details .event-form {
+  max-height: 90vh;
+}
+
+/* Popup wrap เป็นสีแดงถ้ามี event */
+.popup-red .kkz-popup {
+  background: #EF5959;
+}
+
+/* caret สีแดง ถ้ามี event */
+.popup-red .kkz-popup:after {
+  background: #EF5959; /* แดง */
+}
+
+/* Badge สำหรับ event */
+.event-badge {
+  position: absolute;
+  top: -135px;              /* อยู่เหนือ popup */
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  color: #e84d5b;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  white-space: nowrap;
+  z-index: 10000;
+}
+

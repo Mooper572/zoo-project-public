@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khon Kaen Zoo - News</title>
+
+    <link rel="stylesheet" href="/frontend/user/card-home/card-news.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body>
+    <div class="form-wrapper">
+      <div class="news-form">
+        <!-- ✅ รูปข่าว -->
+        <div class="image-upload">
+          <img
+            id="newsImage"
+            src="http://127.0.0.1:8000/image/no-image.png"
+            alt="News Image"
+          />
+
+          <!-- ✅ ปุ่ม Back -->
+          <button type="button" class="btn-close">
+            <img
+              src="http://127.0.0.1:8000/image/back-icon.png"
+              alt="Back"
+              class="back-icon"
+            />
+          </button>
+        </div>
+
+        <!-- ✅ เนื้อหา (เลื่อนพร้อมกัน) -->
+        <div class="info-section">
+          <div class="news-header">
+            <img
+              src="http://127.0.0.1:8000/image/icon-star.png"
+              alt="Star"
+              class="star-icon"
+            />
+            <div id="newsTitle" class="news-title">
+              Winners of the 2025 Zoo Photography Contest
+            </div>
+          </div>
+
+          <div class="news-date">
+            <img
+              src="http://127.0.0.1:8000/image/icon-date.png"
+              alt="Date"
+              class="date-icon"
+            />
+            <span id="newsDate">08 August 2025</span>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="description">
+            <label data-translate="description">Description</label>
+            <p id="newsDescription">
+              Khon Kaen Zoo is pleased to announce the winners of our 2025 Zoo
+              Photography Contest. After receiving over 300 breathtaking
+              entries from talented photographers, the judging panel has
+              selected the top three images that best captured the beauty of
+              wildlife and nature.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

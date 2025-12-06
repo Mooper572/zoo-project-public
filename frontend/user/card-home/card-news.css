@@ -1,0 +1,161 @@
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+}
+
+/* ===== Layout ===== */
+.form-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ✅ Scroll ทั้งหน้า และให้ scrollbar ทับเนื้อหา */
+.news-form {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 1px; /* ✅ เว้นไว้เท่าความสูงของ navbar */
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(126, 126, 126, 0.55) transparent;
+}
+
+/* ✅ Scrollbar (Chrome / Edge / Safari) */
+.news-form::-webkit-scrollbar {
+  width: 4px;
+}
+
+.news-form::-webkit-scrollbar-track {
+  background: transparent; /* ไม่ให้มีช่องว่าง */
+}
+
+.news-form::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 999px;
+}
+
+.news-form::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+/* ✅ สีขาวทับ navbar */
+.news-form::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40px;
+  background: #fff;
+  z-index: 998;
+}
+
+/* ===== Image Section ===== */
+.image-upload {
+  width: 100%;
+  height: 240px;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.image-upload img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ปุ่ม Back */
+.btn-close {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+  z-index: 10;
+}
+
+.btn-close:hover {
+  transform: scale(1.05);
+}
+
+.btn-close img.back-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+/* ===== Content ===== */
+.info-section {
+  padding: 20px 22px 60px;
+}
+
+.news-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.star-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.news-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #222;
+}
+
+.news-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0 18px 28px;
+  font-size: 14px;
+  color: #555;
+}
+
+.date-icon {
+  width: 15px;
+  height: 15px;
+  opacity: 0.9;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid #ddd;
+  margin: 10px 0 18px;
+}
+
+.description label {
+  display: block;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 5px;
+  font-size: 18px;
+}
+
+.description p {
+  font-size: 14px;
+  color: #555;
+  line-height: 1.7;
+  white-space: pre-line;
+}

@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Khon Kaen Zoo - Create Event</title>
+
+    <link rel="stylesheet" href="events-create.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="http://127.0.0.1:8000/image/logo-zoo.png"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <script src="/frontend/admin/translator/translator.js"></script>
+    <script src="/frontend/admin/components/auth/auth.js"></script>
+    <script src="/frontend/admin/components/header/header.js" defer></script>
+  </head>
+
+  <body>
+    <div id="header"></div>
+    <div id="feedback-modal-container"></div>
+
+    <div class="form-wrapper">
+      <form class="event-form" id="eventForm" enctype="multipart/form-data">
+        <!-- Category + Date -->
+        <div class="form-group">
+          <select
+            class="select-category"
+            name="events_category"
+            id="categorySelect"
+          >
+            <option
+              value=""
+              disabled
+              selected
+              data-i18n="modals.selectCategory"
+            >
+              Select category
+            </option>
+          </select>
+          <input
+            class="select-date"
+            id="dateRange"
+            type="text"
+            data-i18n-placeholder="eventsCreate.form.date"
+            placeholder="Start date - End date"
+            readonly
+          />
+        </div>
+
+        <input type="hidden" name="events_date_start" id="date_start" />
+        <input type="hidden" name="events_date_end" id="date_end" />
+
+        <!-- Image Upload -->
+        <div class="image-upload">
+          <label class="upload-placeholder" for="imageInput">
+            <img id="previewImage" src="" alt="Preview" style="display: none" />
+            <span id="plusIcon">+</span>
+          </label>
+          <input
+            id="imageInput"
+            type="file"
+            name="image"
+            accept="image/*"
+            style="display: none"
+          />
+        </div>
+
+        <!-- Info Section -->
+        <div class="info-section">
+          <div class="name-block">
+            <div class="star">★</div>
+            <input
+              class="input-event"
+              type="text"
+              name="events_name"
+              data-i18n-placeholder="eventsCreate.form.namePlaceholder"
+              placeholder="Event"
+            />
+          </div>
+          <input
+            class="input-title"
+            type="text"
+            name="events_title"
+            data-i18n-placeholder="animalsCreate.form.scientificNamePlaceholder"
+            placeholder="Title"
+          />
+
+          <!-- Location -->
+          <div class="location-wrapper">
+            <div
+              class="location-button"
+              id="openLocationBtn"
+              onclick="openLocationModal()"
+            >
+              <img
+                src="../../../public/image/location-icon.png"
+                alt="Choose location"
+              />
+              <div id="locationText" data-i18n="modals.chooseLocation">
+                Choose location
+              </div>
+              <input type="hidden" id="location_id" name="locations_id" />
+            </div>
+          </div>
+
+          <!-- Time Slots (Multiple) -->
+          <div class="time-wrapper">
+            <div id="timeSlotsContainer">
+              <!-- รอบแรก (Default) -->
+              <div class="time-section" data-slot-index="0">
+                <input type="time" class="time-start" />
+                <span data-i18n="timeSlots.to">to</span>
+                <input type="time" class="time-end" />
+                <button
+                  type="button"
+                  class="btn-add-time"
+                  onclick="addTimeSlot()"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="description">
+            <label data-i18n="locations.description">Description</label>
+            <textarea
+              name="events_description"
+              data-i18n-placeholder="eventsCreate.form.descriptionPlaceholder"
+              placeholder="Description"
+            ></textarea>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-buttons">
+            <button class="confirm" type="submit">✓</button>
+            <button class="cancel" type="button" id="backBtn">⟳</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Modal: Location -->
+    <div id="locationModal" style="display: none">
+      <div class="location-modal-content">
+        <h3 data-i18n="modals.selectLocation">Select a location</h3>
+        <label for="categoryDropdown" data-i18n="modals.selectCategory"
+          >Select category:</label
+        >
+        <select id="categoryDropdown">
+          <option value="" disabled selected data-i18n="modals.chooseCategory">
+            Choose category
+          </option>
+        </select>
+        <label for="locationDropdown" data-i18n="modals.selectLocation"
+          >Select location:</label
+        >
+        <select id="locationDropdown" disabled>
+          <option value="" disabled selected data-i18n="modals.chooseLocation">
+            Choose location
+          </option>
+        </select>
+
+        <div class="modal-buttons">
+          <button
+            class="close-modal-btn"
+            onclick="closeLocationModal()"
+            data-i18n="modals.close"
+          >
+            Close
+          </button>
+          <button
+            class="no-cage-btn"
+            onclick="setNoCage()"
+            data-i18n="modals.noLocationYet"
+          >
+            No location yet
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = "http://localhost:8000/api";
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => document.querySelectorAll(s);
+
+      let initialState = null;
+      let dirtyFlag = false;
+      let beforeUnloadHandler = null;
+      let timeSlotCounter = 0;
+      let allLocations = [];
+      let selectedCategory = "";
+      let selectedLocationId = "";
+
+      function getFormState() {
+        const timeSlots = Array.from($$(".time-section")).map((section) => ({
+          start: section.querySelector(".time-start")?.value || "",
+          end: section.querySelector(".time-end")?.value || "",
+        }));
+
+        return {
+          category: $("#categorySelect")?.value || "",
+          date_start: $("#date_start")?.value || "",
+          date_end: $("#date_end")?.value || "",
+          name: $("input[name='events_name']")?.value || "",
+          title: $("input[name='events_title']")?.value || "",
+          time_slots: JSON.stringify(timeSlots),
+          desc: $("textarea[name='events_description']")?.value || "",
+          location_id: $("#location_id")?.value || "",
+          image:
+            imageInput.files && imageInput.files.length > 0
+              ? imageInput.files[0].name
+              : previewImage.getAttribute("src") || "",
+        };
+      }
+
+      function isDirty() {
+        if (!initialState) return false;
+        return JSON.stringify(getFormState()) !== JSON.stringify(initialState);
+      }
+
+      function markDirtyIfChanged() {
+        dirtyFlag = isDirty();
+      }
+
+      function enableBeforeUnload() {
+        if (beforeUnloadHandler) return;
+        beforeUnloadHandler = (e) => {
+          if (dirtyFlag) {
+            e.preventDefault();
+            e.returnValue = "";
+          }
+        };
+        window.addEventListener("beforeunload", beforeUnloadHandler);
+      }
+
+      function disableBeforeUnload() {
+        if (!beforeUnloadHandler) return;
+        window.removeEventListener("beforeunload", beforeUnloadHandler);
+        beforeUnloadHandler = null;
+      }
+
+      // ⭐ เพิ่มรอบเวลา
+      function addTimeSlot() {
+        const role = sessionStorage.getItem("role");
+        if (role !== "EVENT_ADMIN" && role !== "SUPER_ADMIN") {
+          return; // ไม่ให้เพิ่มถ้าไม่ใช่ admin
+        }
+        timeSlotCounter++;
+        const container = document.getElementById("timeSlotsContainer");
+
+        const newSlot = document.createElement("div");
+        newSlot.className = "time-section";
+        newSlot.dataset.slotIndex = timeSlotCounter;
+
+        const toText = window.translator?.t("timeSlots.to") || "to";
+
+        newSlot.innerHTML = `
+          <input type="time" class="time-start" /> <span data-i18n="timeSlots.to">${toText}</span>
+          <input type="time" class="time-end" />
+          <button type="button" class="btn-remove-time" onclick="removeTimeSlot(this)">−</button>
+        `;
+
+        container.appendChild(newSlot);
+
+        newSlot.querySelectorAll("input").forEach((input) => {
+          input.addEventListener("change", markDirtyIfChanged);
+        });
+
+        markDirtyIfChanged();
+      }
+
+      // ⭐ ลบรอบเวลา
+      function removeTimeSlot(btn) {
+        const role = sessionStorage.getItem("role");
+        if (role !== "EVENT_ADMIN" && role !== "SUPER_ADMIN") {
+          return; // ไม่ให้ลบถ้าไม่ใช่ admin
+        }
+        const section = btn.closest(".time-section");
+        section.remove();
+        markDirtyIfChanged();
+      }
+
+      // ⭐ ตั้งค่า "No location yet"
+      function setNoCage() {
+        selectedCategory = "";
+        selectedLocationId = "";
+        $("#location_id").value = "";
+        const noLocationText =
+          window.translator?.t("modals.noLocationYet") || "No location yet";
+        $("#locationText").textContent = noLocationText;
+        markDirtyIfChanged();
+        closeLocationModal();
+      }
+
+      // ⭐ อัปเดทข้อความ UI
+      function updateUITexts() {
+        if (!window.translator) return;
+
+        window.translator.updateDOM();
+        updateCategorySelect();
+        updateDynamicTexts();
+      }
+
+      // ⭐ อัปเดท Category select
+      function updateCategorySelect() {
+        if (!window.translator) return;
+
+        const categorySelect = $("#categorySelect");
+        if (!categorySelect) return;
+
+        const currentValue = categorySelect.value;
+
+        const options = categorySelect.querySelectorAll(
+          'option[value]:not([value=""])'
+        );
+        options.forEach((option) => {
+          const value = option.value;
+          const translationKey = getCategoryTranslationKey(value);
+          if (translationKey) {
+            option.textContent = window.translator.t(translationKey);
+          }
+        });
+
+        if (currentValue) {
+          categorySelect.value = currentValue;
+        }
+      }
+
+      // ⭐ แปล category key
+      function getCategoryTranslationKey(category) {
+        const categoryMap = {
+          Festivals: "events.festivals",
+          Animals: "events.animals",
+        };
+        return categoryMap[category] || null;
+      }
+
+      // ⭐ อัปเดทข้อความแบบ dynamic
+      function updateDynamicTexts() {
+        if (!window.translator) return;
+
+        const locationText = $("#locationText");
+        if (locationText) {
+          if (locationText.textContent === "Choose location") {
+            locationText.textContent = window.translator.t(
+              "modals.chooseLocation"
+            );
+          } else if (locationText.textContent === "No location yet") {
+            locationText.textContent = window.translator.t(
+              "modals.noLocationYet"
+            );
+          } else if (locationText.textContent.startsWith("Selected:")) {
+            const parts = locationText.textContent.split(": ");
+            if (parts.length === 2) {
+              const translated = window.translator.t("modals.selected", {
+                name: parts[1],
+              });
+              locationText.textContent = translated;
+            }
+          }
+        }
+
+        // อัปเดท "to" ในรอบเวลา
+        $$(".time-section span[data-i18n='timeSlots.to']").forEach((span) => {
+          span.textContent = window.translator.t("timeSlots.to");
+        });
+      }
+
+      // Header + Role Control
+      document.addEventListener("DOMContentLoaded", async () => {
+        checkLogin();
+
+        try {
+          const html = await fetch("../../components/header/header.html").then(
+            (r) => r.text()
+          );
+          document.getElementById("header").innerHTML = html;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+
+          if (typeof window.initializeHeaderAfterLoad === "function") {
+            await window.initializeHeaderAfterLoad();
+          } else {
+            console.warn("⚠️ Fallback to manual init");
+            if (typeof initializeHeaderUser === "function")
+              initializeHeaderUser();
+            if (typeof renderHeaderByRole === "function") renderHeaderByRole();
+            if (typeof checkRoleAndNav === "function") checkRoleAndNav();
+          }
+        } catch (err) {
+          console.warn("Header load failed:", err);
+        }
+
+        // ⭐ รอให้ translator พร้อม
+        if (window.translator) {
+          try {
+            await window.translator.waitUntilReady();
+            console.log("✅ Translator ready in events-create page");
+
+            window.translator.updateDOM();
+
+            window.translator.subscribe((lang) => {
+              console.log("🌐 Language changed in events-create page:", lang);
+              updateUITexts();
+            });
+          } catch (err) {
+            console.warn("⚠️ Translator not ready:", err);
+          }
+        }
+
+        // โหลด Feedback Modal
+        const fbHtml = await fetch(
+          "/frontend/admin/components/feedback/fb-comment.html"
+        )
+          .then((r) => r.text())
+          .catch(() => "");
+
+        if (fbHtml) {
+          document.getElementById("feedback-modal-container").innerHTML =
+            fbHtml;
+        }
+
+        const fbScript = document.createElement("script");
+        fbScript.src = "/frontend/admin/components/feedback/fb-comment.js";
+        fbScript.onload = () => {
+          if (typeof initFeedbackModal === "function") {
+            initFeedbackModal();
+          }
+        };
+        document.body.appendChild(fbScript);
+      });
+
+      // Role Control
+      const role = sessionStorage.getItem("role");
+
+      if (role !== "EVENT_ADMIN" && role !== "SUPER_ADMIN") {
+        const confirmBtn = document.querySelector(".confirm");
+        if (confirmBtn) confirmBtn.style.display = "none";
+
+        const cancelBtn = document.querySelector(".cancel");
+        if (cancelBtn) {
+          cancelBtn.textContent = "⟳";
+          cancelBtn.onclick = () => {
+            window.location.href = "events.html";
+          };
+        }
+
+        document.querySelectorAll("input, textarea, select").forEach((el) => {
+          el.setAttribute("disabled", "true");
+        });
+
+        const openLocBtn = document.getElementById("openLocationBtn");
+        if (openLocBtn) {
+          openLocBtn.removeAttribute("onclick");
+          openLocBtn.style.pointerEvents = "none";
+          openLocBtn.style.opacity = "0.6";
+        }
+
+        // ซ่อนปุ่มเพิ่มเวลา (+)
+        document.querySelectorAll(".btn-add-time").forEach((btn) => {
+          btn.style.display = "none";
+        });
+
+        // ซ่อนปุ่มลบเวลา (−)
+        document.querySelectorAll(".btn-remove-time").forEach((btn) => {
+          btn.style.display = "none";
+        });
+
+        const eventForm = document.getElementById("eventForm");
+        if (eventForm) {
+          eventForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            return false;
+          });
+        }
+      }
+
+      // Location Modal
+      async function openLocationModal() {
+        const categoryDropdown = document.getElementById("categoryDropdown");
+        const locationDropdown = document.getElementById("locationDropdown");
+
+        if (!allLocations.length) {
+          const res = await fetch(`${API_BASE}/locations`, {
+            headers: getAuthHeaders(),
+          });
+          allLocations = await res.json();
+        }
+
+        const categories = [
+          ...new Map(
+            allLocations.map((l) => [l.category_id, l.category_name])
+          ).entries(),
+        ];
+
+        const chooseCategoryText =
+          window.translator?.t("modals.chooseCategory") || "Choose category";
+        categoryDropdown.innerHTML =
+          `<option value="" disabled selected>${chooseCategoryText}</option>` +
+          categories
+            .map(([id, name]) => `<option value="${id}">${name}</option>`)
+            .join("");
+
+        if (selectedCategory) {
+          categoryDropdown.value = String(selectedCategory);
+          loadLocationOptions(selectedCategory);
+        } else {
+          const chooseLocationText =
+            window.translator?.t("modals.chooseLocation") || "Choose location";
+          locationDropdown.innerHTML = `<option value="" disabled selected>${chooseLocationText}</option>`;
+          locationDropdown.disabled = true;
+        }
+
+        categoryDropdown.onchange = () => {
+          selectedCategory = categoryDropdown.value;
+          selectedLocationId = "";
+          loadLocationOptions(selectedCategory);
+          markDirtyIfChanged();
+        };
+
+        document.getElementById("locationModal").style.display = "flex";
+      }
+
+      function loadLocationOptions(category) {
+        const locationDropdown = document.getElementById("locationDropdown");
+        const filtered = allLocations.filter(
+          (l) => String(l.category_id) === String(category)
+        );
+
+        if (window.locationChoices) {
+          window.locationChoices.destroy();
+          window.locationChoices = null;
+        }
+
+        const chooseLocationText =
+          window.translator?.t("modals.chooseLocation") || "Choose location";
+        locationDropdown.innerHTML = `<option value="" disabled selected>${chooseLocationText}</option>`;
+
+        filtered.forEach((loc) => {
+          const opt = document.createElement("option");
+          opt.value = loc.locations_id;
+          opt.textContent = `${loc.locations_name} (${loc.locations_title})`;
+          locationDropdown.appendChild(opt);
+        });
+
+        locationDropdown.disabled = false;
+
+        const searchLocationText =
+          window.translator?.t("modals.searchLocation") || "Search location...";
+        window.locationChoices = new Choices(locationDropdown, {
+          searchEnabled: true,
+          shouldSort: false,
+          searchPlaceholderValue: searchLocationText,
+          itemSelectText: "",
+        });
+
+        if (selectedLocationId) {
+          locationDropdown.value = selectedLocationId;
+          window.locationChoices.setChoiceByValue(String(selectedLocationId));
+        }
+
+        locationDropdown.onchange = () => {
+          selectedLocationId = locationDropdown.value;
+          const selected = allLocations.find(
+            (l) => String(l.locations_id) === String(selectedLocationId)
+          );
+          if (selected) {
+            document.getElementById("location_id").value =
+              selected.locations_id;
+
+            const selectedPrefix =
+              window.translator?.t("modals.selected", {
+                name: `${selected.locations_name} (${selected.locations_title})`,
+              }) ||
+              `Selected: ${selected.locations_name} (${selected.locations_title})`;
+
+            document.getElementById("locationText").textContent =
+              selectedPrefix;
+            markDirtyIfChanged();
+            closeLocationModal();
+          }
+        };
+      }
+
+      function closeLocationModal() {
+        document.getElementById("locationModal").style.display = "none";
+      }
+
+      // Date Picker
+      const datePicker = flatpickr("#dateRange", {
+        mode: "range",
+        dateFormat: "Y-m-d",
+        allowInput: true,
+        onChange: function (selectedDates) {
+          if (selectedDates.length === 2) {
+            const format = (date) =>
+              `${date.getFullYear()}-${("0" + (date.getMonth() + 1)).slice(
+                -2
+              )}-${("0" + date.getDate()).slice(-2)}`;
+            document.getElementById("date_start").value = format(
+              selectedDates[0]
+            );
+            document.getElementById("date_end").value = format(
+              selectedDates[1]
+            );
+          }
+          markDirtyIfChanged();
+        },
+      });
+
+      // Image Preview
+      const imageInput = document.getElementById("imageInput");
+      const previewImage = document.getElementById("previewImage");
+      const plusIcon = document.getElementById("plusIcon");
+
+      document
+        .querySelector(".upload-placeholder")
+        .addEventListener("click", () => {
+          imageInput.value = null;
+        });
+
+      imageInput.addEventListener("change", function () {
+        const file = this.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            previewImage.src = e.target.result;
+            previewImage.style.display = "block";
+            plusIcon.style.display = "none";
+            markDirtyIfChanged();
+          };
+          reader.readAsDataURL(file);
+        } else {
+          previewImage.src = "";
+          previewImage.style.display = "none";
+          plusIcon.style.display = "block";
+          markDirtyIfChanged();
+        }
+      });
+
+      // Fetch Location by ID
+      async function fetchLocationById(locId) {
+        if (!locId) return null;
+        try {
+          const res = await fetch(`${API_BASE}/locations`);
+          if (!res.ok) throw new Error("Failed to fetch locations");
+          const locations = await res.json();
+          return locations.find((loc) => loc.locations_id == locId);
+        } catch (error) {
+          console.error(error);
+          return null;
+        }
+      }
+
+      // Format Date
+      function formatDateOnly(dateString) {
+        if (!dateString) return "";
+        return dateString.split("T")[0];
+      }
+
+      // Load Event Data
+      async function loadEvent(id) {
+        try {
+          const res = await fetch(`${API_BASE}/events/${id}`, {
+            headers: getAuthHeaders(),
+          });
+          if (!res.ok) throw new Error("Failed to load event data");
+          const data = await res.json();
+
+          $(".input-event").value = data.events_name || "";
+          $(".input-title").value = data.events_title || "";
+          $("textarea[name='events_description']").value =
+            data.events_description || "";
+
+          // โหลดรอบเวลาทั้งหมด
+          const container = $("#timeSlotsContainer");
+          container.innerHTML = "";
+
+          // 🔒 เพิ่มส่วนนี้
+          const role = sessionStorage.getItem("role");
+          const isAdmin = role === "EVENT_ADMIN" || role === "SUPER_ADMIN";
+          // จบส่วนที่เพิ่ม
+
+          if (data.time_slots && data.time_slots.length > 0) {
+            data.time_slots.forEach((slot, index) => {
+              const newSlot = document.createElement("div");
+              newSlot.className = "time-section";
+              newSlot.dataset.slotIndex = index;
+
+              const isFirst = index === 0;
+              const toText = window.translator?.t("timeSlots.to") || "to";
+
+              // 🔒 แก้ไขส่วนนี้ทั้งหมด
+              const addButton =
+                isAdmin && isFirst
+                  ? '<button type="button" class="btn-add-time" onclick="addTimeSlot()">+</button>'
+                  : isFirst
+                  ? '<button type="button" class="btn-add-time" style="display: none;">+</button>'
+                  : "";
+
+              const removeButton =
+                isAdmin && !isFirst
+                  ? '<button type="button" class="btn-remove-time" onclick="removeTimeSlot(this)">−</button>'
+                  : !isFirst
+                  ? '<button type="button" class="btn-remove-time" style="display: none;">−</button>'
+                  : "";
+
+              newSlot.innerHTML = `
+      <input type="time" class="time-start" value="${slot.start}" ${
+                !isAdmin ? "disabled" : ""
+              } /> <span data-i18n="timeSlots.to">${toText}</span>
+      <input type="time" class="time-end" value="${slot.end}" ${
+                !isAdmin ? "disabled" : ""
+              } />
+      ${isFirst ? addButton : removeButton}
+    `;
+              // จบส่วนที่แก้ไข
+
+              container.appendChild(newSlot);
+
+              // 🔒 เพิ่ม if statement
+              if (isAdmin) {
+                newSlot.querySelectorAll("input").forEach((input) => {
+                  input.addEventListener("change", markDirtyIfChanged);
+                });
+              }
+            });
+          } else {
+            const toText = window.translator?.t("timeSlots.to") || "to";
+
+            // 🔒 แก้ไขส่วนนี้
+            const addButton = isAdmin
+              ? '<button type="button" class="btn-add-time" onclick="addTimeSlot()">+</button>'
+              : '<button type="button" class="btn-add-time" style="display: none;">+</button>';
+
+            container.innerHTML = `
+    <div class="time-section" data-slot-index="0">
+      <input type="time" class="time-start" ${
+        !isAdmin ? "disabled" : ""
+      } /> <span data-i18n="timeSlots.to">${toText}</span>
+      <input type="time" class="time-end" ${!isAdmin ? "disabled" : ""} />
+      ${addButton}
+    </div>
+  `;
+
+            if (isAdmin) {
+              container.querySelectorAll("input").forEach((input) => {
+                input.addEventListener("change", markDirtyIfChanged);
+              });
+            }
+          }
+
+          // Location
+          $("#location_id").value = data.locations_id || "";
+
+          if (data.locations_id) {
+            const loc = await fetchLocationById(data.locations_id);
+            if (loc) {
+              selectedCategory = loc.category_id;
+              selectedLocationId = loc.locations_id;
+
+              const selectedPrefix =
+                window.translator?.t("modals.selected", {
+                  name: `${loc.locations_name} (${loc.locations_title})`,
+                }) ||
+                `Selected: ${loc.locations_name} (${loc.locations_title})`;
+
+              $("#locationText").textContent = selectedPrefix;
+            }
+          } else {
+            const noLocationText =
+              window.translator?.t("modals.noLocationYet") || "No location yet";
+            $("#locationText").textContent = noLocationText;
+          }
+
+          $("#categorySelect").value = data.events_category || "";
+
+          const startDateFormatted = formatDateOnly(data.events_date_start);
+          const endDateFormatted = formatDateOnly(data.events_date_end);
+          $("#date_start").value = startDateFormatted;
+          $("#date_end").value = endDateFormatted;
+          if (startDateFormatted && endDateFormatted) {
+            datePicker.setDate(
+              [startDateFormatted, endDateFormatted],
+              true,
+              "Y-m-d"
+            );
+          }
+
+          if (data.events_image) {
+            previewImage.src = `http://localhost:8000/${data.events_image.replace(
+              "upload/",
+              "uploads/"
+            )}`;
+            previewImage.style.display = "block";
+            plusIcon.style.display = "none";
+          }
+        } catch (err) {
+          console.error(err);
+          const errorTitle = window.translator?.t("common.error") || "Error";
+          const errorText =
+            window.translator?.t("notifications.loadError") ||
+            "Failed to load event data";
+          Swal.fire(errorTitle, errorText, "error");
+        }
+      }
+
+      const queryParams = new URLSearchParams(window.location.search);
+      const eventId = queryParams.get("id");
+
+      // Load Categories
+      (async function bootstrap() {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
+        const select = $("#categorySelect");
+        ["Festivals", "Animals"].forEach((cat) => {
+          const option = document.createElement("option");
+          option.value = cat;
+
+          const translationKey = getCategoryTranslationKey(cat);
+          if (translationKey && window.translator) {
+            const translated = window.translator.t(translationKey);
+            option.textContent = translated;
+          } else {
+            option.textContent = cat;
+          }
+
+          select.appendChild(option);
+        });
+
+        if (eventId) {
+          await loadEvent(eventId);
+        }
+
+        initialState = getFormState();
+        dirtyFlag = false;
+
+        ["change", "input"].forEach((evt) => {
+          $$(
+            "#eventForm input, #eventForm textarea, #eventForm select"
+          ).forEach((el) => el.addEventListener(evt, markDirtyIfChanged));
+        });
+
+        $("#backBtn").addEventListener("click", handleGoBack);
+        enableBeforeUnload();
+      })();
+
+      // Helper: show error
+      function showRequiredError() {
+        const title =
+          window.translator?.t("common.warning") || "Something went wrong";
+        const text =
+          window.translator?.t("validation.requiredField") ||
+          "Please complete all required fields";
+        const confirmText = window.translator?.t("common.confirm") || "OK";
+
+        return Swal.fire({
+          icon: "warning",
+          title: title,
+          text: text,
+          confirmButtonText: confirmText,
+          customClass: {
+            popup: "swal-incomplete-popup",
+            title: "swal-incomplete-title",
+            htmlContainer: "swal-incomplete-text",
+            confirmButton: "swal-incomplete-button",
+          },
+        });
+      }
+
+      // Form Submit
+      document
+        .getElementById("eventForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const timeSlots = Array.from($$(".time-section")).map((section) => ({
+            start: section.querySelector(".time-start").value,
+            end: section.querySelector(".time-end").value,
+          }));
+
+          // Validation
+          const requiredFields = [
+            "categorySelect",
+            "date_start",
+            "date_end",
+            "events_name",
+            "events_title",
+            "events_description",
+            "imageInput",
+          ];
+
+          for (let id of requiredFields) {
+            const el =
+              document.getElementById(id) ||
+              document.querySelector(`[name='${id}']`);
+
+            if (id === "imageInput") {
+              const hasNewImage =
+                imageInput.files && imageInput.files.length > 0;
+              const hasExisting = !!previewImage.getAttribute("src");
+
+              if (!eventId && !hasNewImage) return showRequiredError();
+              if (eventId && !hasNewImage && !hasExisting)
+                return showRequiredError();
+            } else {
+              if (!el || !String(el.value).trim()) {
+                return showRequiredError();
+              }
+            }
+          }
+
+          const validSlots = timeSlots.filter((slot) => slot.start && slot.end);
+          if (validSlots.length === 0) {
+            const title =
+              window.translator?.t("common.warning") || "Missing Time";
+            const text =
+              window.translator?.t("timeSlots.missingTime") ||
+              "Please add at least one time slot";
+            const confirmText = window.translator?.t("common.confirm") || "OK";
+
+            return Swal.fire({
+              icon: "warning",
+              title: title,
+              text: text,
+              confirmButtonText: confirmText,
+            });
+          }
+
+          const confirmTitle = eventId
+            ? window.translator?.t("locationCreate.confirmUpdate") ||
+              "Confirm update?"
+            : window.translator?.t("locationCreate.confirmCreate") ||
+              "Confirm create?";
+          const confirmText = eventId
+            ? window.translator?.t("locationCreate.confirmUpdateText") ||
+              "Are you sure you want to update this event?"
+            : window.translator?.t("locationCreate.confirmCreateText") ||
+              "Are you sure you want to create this event?";
+          const yesText =
+            window.translator?.t("common.confirm") || "Yes, confirm";
+          const cancelText = window.translator?.t("common.cancel") || "Cancel";
+
+          Swal.fire({
+            title: confirmTitle,
+            text: confirmText,
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: yesText,
+            cancelButtonText: cancelText,
+            confirmButtonColor: "#768e3e",
+            cancelButtonColor: "#aaa",
+            customClass: {
+              popup: "custom-logout-popup",
+              title: "custom-logout-title",
+              confirmButton: "custom-logout-confirm",
+              cancelButton: "custom-logout-cancel",
+              htmlContainer: "custom-logout-text",
+            },
+          }).then(async (result) => {
+            if (result.isConfirmed) {
+              const formData = new FormData(this);
+
+              formData.append("time_slots", JSON.stringify(validSlots));
+              formData.append("events_time_start", validSlots[0].start);
+              formData.append("events_time_end", validSlots[0].end);
+
+              if (!formData.get("locations_id")) {
+                formData.delete("locations_id");
+              }
+
+              const method = eventId ? "PATCH" : "POST";
+              const url = eventId
+                ? `${API_BASE}/events/${eventId}`
+                : `${API_BASE}/events`;
+
+              const res = await fetch(url, {
+                method,
+                headers: getAuthHeaders(),
+                body: formData,
+              });
+
+              if (res.ok) {
+                disableBeforeUnload();
+                dirtyFlag = false;
+
+                const successTitle =
+                  window.translator?.t("common.success") || "Success";
+                const successText = eventId
+                  ? window.translator?.t("eventsCreate.success") ||
+                    "Event updated successfully"
+                  : window.translator?.t("eventsCreate.success") ||
+                    "Event created successfully";
+                const okText = window.translator?.t("common.confirm") || "OK";
+
+                Swal.fire({
+                  icon: "success",
+                  title: successTitle,
+                  text: successText,
+                  confirmButtonText: okText,
+                  customClass: {
+                    popup: "swal-success-popup",
+                    title: "swal-success-title",
+                    htmlContainer: "swal-success-text",
+                    confirmButton: "swal-success-button",
+                  },
+                }).then(() => {
+                  window.location.href = "events.html";
+                });
+              } else {
+                const errorData = await res.json().catch(() => ({}));
+                const errorTitle =
+                  window.translator?.t("common.error") || "Error";
+                const errorText =
+                  window.translator?.t("eventsCreate.error") ||
+                  errorData.message ||
+                  "Could not save";
+                Swal.fire(errorTitle, errorText, "error");
+              }
+            }
+          });
+        });
+
+      // Back behavior
+      function handleGoBack() {
+        if (!initialState || !isDirty()) {
+          return window.history.back();
+        }
+
+        const title =
+          window.translator?.t("locationCreate.unsavedChanges") ||
+          "Are you sure?";
+        const text =
+          window.translator?.t("locationCreate.unsavedChangesText") ||
+          "You have unsaved changes. Do you want to leave this page?";
+        const yesText =
+          window.translator?.t("locationCreate.yesGoBack") || "Yes, go back";
+        const cancelText = window.translator?.t("common.cancel") || "Cancel";
+
+        Swal.fire({
+          title: title,
+          text: text,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#768e3e",
+          cancelButtonColor: "#aaa",
+          confirmButtonText: yesText,
+          cancelButtonText: cancelText,
+          customClass: {
+            popup: "custom-logout-popup",
+            title: "custom-logout-title",
+            confirmButton: "custom-logout-confirm",
+            cancelButton: "custom-logout-cancel",
+            htmlContainer: "custom-logout-text",
+          },
+        }).then((result) => {
+          if (result.isConfirmed) {
+            disableBeforeUnload();
+            window.history.back();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

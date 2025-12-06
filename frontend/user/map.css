@@ -1,0 +1,332 @@
+/* ==========================
+   RESET & BASE
+========================== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+/* ==========================
+   SEARCH BOX
+========================== */
+.search-section {
+  position: absolute;
+  top: 95px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 92%;
+  z-index: 900; /* ✅ ลดลง ไม่ให้บัง chip */
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 999px;
+  padding: 13px 55px;
+  border: none;
+  box-shadow: 0 0px 8px rgba(0, 0, 0, 0.25);
+  width: 100%;
+}
+
+.search-box input {
+  border: none;
+  outline: none;
+  font-size: 14px;
+  width: 100%;
+  background: transparent;
+  color: #333;
+}
+
+/* ✅ Icon left */
+.search-icon-left {
+  position: absolute;
+  left: 18px;
+  width: 20px;
+  height: 20px;
+  opacity: 0.7;
+}
+
+/* ✅ Icon right */
+.search-icon-right {
+  position: absolute;
+  right: 18px;
+  width: 35px;
+  height: 38px;
+  object-fit: contain;
+}
+
+/* ==========================
+   FILTER CHIPS (แยกอิสระ)
+========================== */
+.filter-chips {
+  position: absolute;
+  top: 150px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 16px 12px;
+  background: transparent;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+  scrollbar-width: none;
+  z-index: 950; /* ✅ สูงกว่า map แต่ต่ำกว่า header */
+}
+
+.filter-chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* ✅ ปุ่ม chip */
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  border: none;
+  background: #ffffff;
+  color: #333;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 9px 15px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: 0.2s;
+  box-shadow: 0px 0px 8px rgba(0, 0, 0, 0.25);
+}
+
+.chip img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  filter: brightness(0) saturate(100%) invert(10%) sepia(0%) saturate(0%)
+    hue-rotate(0deg) brightness(90%) contrast(85%);
+  transition: filter 0.2s;
+}
+
+/* chip hover */
+.chip:hover {
+  background: #ffffff;
+  color: #333;
+}
+
+/* chip active (กดเลือกแล้ว) */
+.chip.active {
+  background: #768e3e;
+  color: #fff;
+  transform: scale(0.97);
+}
+
+.chip.active img {
+  filter: brightness(0) invert(1);
+}
+
+/* ==========================
+   MAP AREA
+========================== */
+#map {
+  position: absolute;
+  top: 75px; /* สูงจาก header */
+  bottom: 95px; /* เว้นพื้นที่สำหรับ navbar */
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 1;
+  overflow: hidden;
+}
+
+/* ==========================
+   POPUP CARD (no white gap)
+========================== */
+.popup-card {
+  position: absolute;
+  transform: translate(-50%, -102%);
+  background: #768e3e;
+  color: #fff;
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 300px;
+  min-height: 90px;
+  font-family: Poppins, system-ui;
+  z-index: 999;
+}
+
+.popup-card img {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #e8eddc;
+}
+
+.popup-card .popup-text {
+  display: flex;
+  flex-direction: column;
+  margin-left: 6px;
+}
+
+.popup-card .title {
+  font-weight: 600;
+  margin: 0;
+  font-size: 15px;
+}
+
+.popup-card .sub {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+/* ✅ หาง bubble แนบสนิท */
+.popup-card::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 20px;
+  height: 12px;
+  background: #768e3e;
+  transform: translate(-50%, -1px);
+  clip-path: polygon(50% 100%, 0 0, 100% 0);
+}
+
+/* ==========================
+   MARKER ICON
+========================== */
+.pin-wrap {
+  position: relative;
+  width: 40px;
+  height: 56px;
+}
+.pin-wrap img.pin-icon {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+/* ==========================
+   GOOGLE INFO WINDOW OVERRIDE
+========================== */
+.gm-style-iw,
+.gm-style-iw-d,
+.gm-style .gm-style-iw-c,
+.gm-style .gm-style-iw-tc::after {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* ซ่อนปุ่มปิด (X) */
+.gm-ui-hover-effect {
+  display: none !important;
+}
+
+/* ปรับ container ของ InfoWindow ให้กว้างพอดีกับ popup */
+.gm-style-iw {
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+/* ลูกศร pointer (หาง bubble) ให้โปร่งใส แล้วใช้เงาจาก popup แทน */
+.gm-style .gm-style-iw-tc::after {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ปิด scroll ภายใน InfoWindow ทั้งหมด */
+.gm-style-iw,
+.gm-style-iw-d {
+  overflow: visible !important;
+  max-height: none !important;
+}
+
+/* ======================
+   EVENT STYLING ADDITION
+====================== */
+.popup-red {
+  background: #e84d5b !important;
+  color: #fff !important;
+}
+
+.popup-red::after {
+  background: #e84d5b !important;
+}
+
+/* ✅ Badge อยู่บน popup พอดี */
+.event-badge {
+  position: absolute;
+  top: -132px; /* ติดบนกล่องพอดี */
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  color: #e84d5b;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 999px; /* ทำให้ขอบรี */
+  padding: 6px 15px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  font-family: "Poppins", sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* ✅ Slide-in Panel: เต็มจอพอดี สไลด์จากด้านขวา */
+#side-panel {
+  position: fixed;
+  top: 75px;              /* เว้น header */
+  bottom: 90px;          /* เว้น navbar */
+  right: 0;
+  width: 100%;
+  height: auto;           /* ใช้ top+bottom แทน */
+  background: #fff;
+  z-index: 999;
+  transform: translateX(100%);
+  transition: 0.35s ease;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.35) transparent;
+}
+
+/* ✅ ตอนเปิด */
+#side-panel.open {
+  transform: translateX(0); /* สไลด์เข้าจอจากขวา */
+}
+
+/* ✅ สำหรับมือถือ (แนวตั้ง) */
+@media (max-width: 768px) {
+  #side-panel {
+    top: 75px;
+    height: calc(100vh - 100px - 71px);
+    border-radius: 0; /* มือถือให้เรียบ */
+  }
+}
